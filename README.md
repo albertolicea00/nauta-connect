@@ -8,7 +8,7 @@
 
 ![Platform](https://img.shields.io/badge/platform-Windows%207%2B-000066)
 ![C++](https://img.shields.io/badge/C%2B%2B-17-00599C?logo=cplusplus&logoColor=white)
-![License](https://img.shields.io/badge/license-GPL--3.0-blue)
+![License](https://img.shields.io/badge/license-MIT-blue)
 ![UI](https://img.shields.io/badge/UI-Espa%C3%B1ol%20%7C%20English-00CCFF)
 ![Size](https://img.shields.io/badge/binary-%3C%201%20MB-brightgreen)
 ![PRs Welcome](https://img.shields.io/badge/PRs-welcome-brightgreen)
@@ -62,4 +62,4 @@ NautaConnect is an independent open-source project. It is **not** affiliated wit
 
 ## License
 
-[GPL-3.0](LICENSE) © NautaConnect contributors
+[MIT](LICENSE) © NautaConnect contributors
