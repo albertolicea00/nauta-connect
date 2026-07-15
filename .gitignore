@@ -1,0 +1,12 @@
+# Build output
+build/
+dist/
+out/
+
+# Visual Studio
+.vs/
+*.user
+*.suo
+
+# macOS (cross-platform contributors)
+.DS_Store
