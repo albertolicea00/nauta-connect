@@ -1,6 +1,6 @@
 <div align="center">
 
-<img src="assets/icon.svg" width="96" alt="NautaConnect logo"/>
+<img src="res/icon.svg" width="96" alt="NautaConnect logo"/>
 
 # NautaConnect for Windows
 
