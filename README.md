@@ -1,6 +1,6 @@
 <div align="center">
 
-<img src="./assets/icon.svg" width="96" alt="NautaConnect logo"/>
+<img src="assets/icon.svg" width="96" alt="NautaConnect logo"/>
 
 # NautaConnect for Windows
 
@@ -49,8 +49,8 @@ Building from source, the portal protocol, architecture and everything technical
 
 NautaConnect is a family of small native apps, one per platform, no shared bloat:
 
-- **[nautaconnect-macos](../../../nautaconnect-macos)** — native menu bar app for macOS
-- **[nautaconnect-extension](../../../nautaconnect-extension)** — Chrome & Firefox extension
+- **[nautaconnect-macos](https://github.com/albertolicea00/nautaconnect-macos)** — native menu bar app for macOS
+- **[nautaconnect-extension](https://github.com/albertolicea00/nautaconnect-extension)** — Chrome & Firefox extension
 
 ## Contributing
 
