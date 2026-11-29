@@ -11,3 +11,9 @@ windows/build/
 .cache_ggshield
 prompt.txt
 doc-etecsa/
+
+# CLI build and bytecode
+cli/build/
+cli/dist/
+cli/*.egg-info/
+cli/**/__pycache__/

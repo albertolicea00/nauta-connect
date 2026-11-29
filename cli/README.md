@@ -1,35 +1,57 @@
 # NautaConnect CLI
 
-The NautaConnect CLI will provide a scriptable command-line client for connecting to, disconnecting from, and inspecting sessions on the ETECSA Nauta captive portal.
+Connect to and manage an ETECSA Nauta session from the terminal on macOS,
+Linux, or Windows. The CLI requires Python 3.10 or later and uses the Python
+standard library at runtime.
 
-This component is part of the NautaConnect monorepo. Its implementation and technology choice are still pending. The CLI must preserve the same portal protocol, bilingual conventions, security requirements, and anonymized test-fixture rules as the native clients.
+## Install
 
-The CLI should accept both product names and short aliases:
+From the repository root, in an activated Python virtual environment:
 
-```text
-nautaconnect login
-nautaconnect logout
-nautaconnect status
-
-nautaconnect up
-nautaconnect down
-
-nauta login
-nauta logout
-nauta status
-
-nauta up
-nauta down
+```sh
+python -m pip install ./cli
 ```
 
-The aliases map to the same operations:
+The package installs both `nautaconnect` and `nauta`. Examples use `nauta`.
 
-| Command | Operation |
-| --- | --- |
-| `login`, `up` | Connect to the Nauta portal |
-| `logout`, `down` | Disconnect from the Nauta portal |
-| `status` | Show the current connection and elapsed time |
+## Usage
 
-The installed executable may be named `nautaconnect`, with `nauta` provided as a symlink or packaging alias.
+```sh
+nauta login usuario@nauta.com.cu
+nauta status
+nauta status --json
+nauta logout
+```
 
-The complete login and logout flow requires a real ETECSA Nauta network.
+`up` and `down` are aliases for `login` and `logout`. Login prompts for a
+password without echoing it. Scripts can provide the password from their
+secret source using `login --user USER --password-stdin`. Session data is
+saved locally so you can log out from another terminal. The password is used
+only for login and is never written to the session database.
+
+```sh
+nauta --lang es --timeout 5 up usuario@nauta.com.cu --session-time 900
+nauta run-connected --user usuario@nauta.com.cu -- python my_task.py
+```
+
+The timer runs in the foreground and attempts logout at the deadline, on
+Ctrl+C, or when the portal reports no time left. `run-connected` reuses an
+active session managed by the CLI or starts one with the supplied credentials.
+It runs the command directly, returns its exit status on successful cleanup,
+and closes only a session it started.
+
+Status includes elapsed and remaining time. A saved session whose time cannot
+be verified returns `unknown` in JSON and exits with status 1. A failed logout
+keeps the session data available for retry. Portal requests use validated HTTPS
+and a configurable timeout. The full flow requires an ETECSA Nauta network.
+
+## Development
+
+Run the tests with `cd cli && python -m unittest discover -s tests`. They use
+synthetic portal responses and temporary state.
+
+The UX draws on [nautapy](https://github.com/atscub/nautapy), including
+[cross-terminal logout](https://github.com/atscub/nautapy/pull/17),
+[configurable timeouts](https://github.com/atscub/nautapy/pull/18),
+[reusing a session](https://github.com/atscub/nautapy/pull/21), and
+[scheduled disconnection](https://github.com/atscub/nautapy/issues/20).
