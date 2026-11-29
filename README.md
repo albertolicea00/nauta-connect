@@ -7,6 +7,7 @@ This repository is a monorepo containing the independently packaged clients:
 - `extension/` — Chrome and Firefox extension.
 - `macos/` — native macOS menu bar app.
 - `windows/` — native Windows system-tray app.
+- `cli/` — planned command-line client.
 
 Each product keeps its own technical specification, tests, packaging scripts, and release workflow. The root repository preserves the histories of the former standalone repositories through Git subtree imports.
 
@@ -28,6 +29,7 @@ The real login and logout flow requires an ETECSA Nauta network. Never commit cr
 extension/               Browser extension
 macos/                   macOS client
 windows/                 Windows client
+cli/                     Command-line client
 doc-etecsa/              Reference material
 .workspace/              Local working material, excluded where sensitive or unrelated
 ```

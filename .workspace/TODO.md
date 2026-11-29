@@ -6,6 +6,7 @@
 - [x] Import the extension history under `extension/`.
 - [x] Import the macOS history under `macos/`.
 - [x] Import the Windows history under `windows/`.
+- [x] Add the `cli/` component placeholder to the monorepo.
 - [x] Keep the three clients independently buildable and testable.
 - [x] Keep `.workspace/nautapy` outside the root repository because it is an unrelated nested Git repository.
 - [x] Add root-level monorepo documentation and ignore generated files.
@@ -23,5 +24,6 @@
 ## Monorepo follow-up
 
 - [ ] Add root-level CI orchestration while retaining component-specific workflows.
+- [ ] Select the CLI technology and implement login, logout, status, and machine-readable output.
 - [ ] Add a root development command that runs all host-compatible checks.
 - [ ] Document the subtree import procedure for future upstream history synchronization.
