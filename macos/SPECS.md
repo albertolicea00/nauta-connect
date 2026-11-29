@@ -107,7 +107,7 @@ Before connecting, the client probes `GET /` with a short timeout. Unreachable p
 | Password | macOS Keychain, service `com.nautaconnect.macos`, account = username |
 | Username, language, session tokens | UserDefaults (`com.nautaconnect.macos` domain) |
 
-TLS certificate validation is never disabled. See [SECURITY.md](SECURITY.md).
+TLS certificate validation is never disabled. See [SECURITY.md](../SECURITY.md).
 
 ## 5. Localization
 

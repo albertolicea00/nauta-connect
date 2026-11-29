@@ -76,7 +76,7 @@ Success ⇔ body contains `SUCCESS` (portal answers `logoutcallback('SUCCESS')`)
 
 | Data | Where |
 |---|---|
-| Credentials | `chrome.storage.local` (see [SECURITY.md](SECURITY.md) for the trade-off) |
+| Credentials | `chrome.storage.local` (see [SECURITY.md](../SECURITY.md) for the trade-off) |
 | Session tokens, language | `chrome.storage.local` |
 
 Only host permission: `https://secure.etecsa.net:8443/*`. Permissions: `storage`, `alarms`.

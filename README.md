@@ -9,7 +9,7 @@ This repository is a monorepo containing the independently packaged clients:
 - `windows/` — native Windows system-tray app.
 - `cli/` — planned command-line client.
 
-Each product keeps its own technical specification, tests, packaging scripts, and release workflow. The root repository preserves the histories of the former standalone repositories through Git subtree imports.
+Each client keeps its own technical documentation, tests, and packaging scripts where available. GitHub Actions workflows live in the root `.github/workflows/` directory. The root repository preserves the histories of the former standalone repositories through Git subtree imports.
 
 ## Development
 
@@ -30,10 +30,13 @@ extension/               Browser extension
 macos/                   macOS client
 windows/                 Windows client
 cli/                     Command-line client
-doc-etecsa/              Reference material
 .workspace/              Local working material, excluded where sensitive or unrelated
 ```
 
+## Contributing
+
+See the [contribution guide](CONTRIBUTING.md), [code of conduct](CODE_OF_CONDUCT.md), and [security policy](SECURITY.md).
+
 ## License
 
-MIT. See the component license files for the preserved standalone distributions.
+NautaConnect is released under the [MIT License](LICENSE).

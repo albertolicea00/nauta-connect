@@ -32,7 +32,7 @@ If you use the internet in Cuba, you know the ritual: open the ETECSA captive po
 
 ## Install
 
-1. Grab the latest `nautaconnect.exe` from [Releases](../../releases) *(or build it yourself — see [SPECS.md](SPECS.md))*.
+1. Download the `nautaconnect-exe` artifact from a tagged Windows CI run. Extract `nautaconnect.exe.zip` to get the executable. For a local build, see [SPECS.md](SPECS.md).
 2. Put it anywhere (it's portable) and run it.
 3. Right-click the ⤳ tray icon → **Settings…**, enter your `usuario@nauta.com.cu` credentials, done.
 
@@ -54,7 +54,7 @@ NautaConnect is a family of small native apps, one per platform, no shared bloat
 
 ## Contributing
 
-Bugs, ideas and PRs are very welcome — see [CONTRIBUTING.md](CONTRIBUTING.md).
+Bugs, ideas and PRs are very welcome — see [CONTRIBUTING.md](../CONTRIBUTING.md).
 
 ## Disclaimer
 
@@ -62,4 +62,4 @@ NautaConnect is an independent open-source project. It is **not** affiliated wit
 
 ## License
 
-Licensed under the [MIT](LICENSE) License.
+Licensed under the [MIT](../LICENSE) License.

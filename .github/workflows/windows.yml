@@ -1,9 +1,12 @@
-name: build
+name: Windows CI
 
 on:
   push:
-    branches: [main]
-  pull_request:
+    tags: ['**']
+
+defaults:
+  run:
+    working-directory: windows
 
 jobs:
   build-windows:
@@ -15,12 +18,15 @@ jobs:
       - name: Build
         run: cmake --build build --config Release
       - name: Test
-        run: build\Release\test_parse.exe tests/fixtures
+        run: .\build\Release\test_parse.exe tests/fixtures
+      - name: Package executable
+        run: Compress-Archive -Path build/Release/nautaconnect.exe, ../LICENSE -DestinationPath build/Release/nautaconnect.exe.zip
       - name: Upload artifact
         uses: actions/upload-artifact@v4
         with:
           name: nautaconnect-exe
-          path: build/Release/nautaconnect.exe
+          path: windows/build/Release/nautaconnect.exe.zip
+          if-no-files-found: error
 
   test-parser-portable:
     runs-on: ubuntu-latest

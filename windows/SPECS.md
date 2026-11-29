@@ -94,7 +94,7 @@ Before connecting, the client probes `GET /` with a short timeout. Unreachable p
 | Username, language | `%APPDATA%\NautaConnect\settings.ini` |
 | Session tokens | `%APPDATA%\NautaConnect\session.ini` |
 
-TLS certificate validation is never disabled. See [SECURITY.md](SECURITY.md).
+TLS certificate validation is never disabled. See [SECURITY.md](../SECURITY.md).
 
 ## 5. Localization
 

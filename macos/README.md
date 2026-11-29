@@ -53,7 +53,7 @@ NautaConnect is a family of small native apps, one per platform, no shared bloat
 
 ## Contributing
 
-Bugs, ideas and PRs are very welcome — see [CONTRIBUTING.md](CONTRIBUTING.md).
+Bugs, ideas and PRs are very welcome — see [CONTRIBUTING.md](../CONTRIBUTING.md).
 
 ## Disclaimer
 
@@ -61,4 +61,4 @@ NautaConnect is an independent open-source project. It is **not** affiliated wit
 
 ## License
 
-Licensed under the [MIT](LICENSE) License.
+Licensed under the [MIT](../LICENSE) License.
