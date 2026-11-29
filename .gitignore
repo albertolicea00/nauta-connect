@@ -1,0 +1,12 @@
+.workspace/nautapy/
+
+# Generated build output
+nautaconnect-extension/dist/
+nautaconnect-macos/.build/
+nautaconnect-macos/dist/
+nautaconnect-windows/build/
+
+# Local metadata
+.DS_Store
+.cache_ggshield
+prompt.txt
