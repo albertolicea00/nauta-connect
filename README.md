@@ -1,6 +1,6 @@
 # NautaConnect
 
-NautaConnect is a lightweight bilingual client for connecting to and disconnecting from the ETECSA Nauta captive portal while keeping the session timer accessible from the operating system.
+NautaConnect is a lightweight client for connecting to and disconnecting from the ETECSA Nauta captive portal while keeping the session timer accessible from the operating system.
 
 This repository is a monorepo containing the independently packaged clients:
 
