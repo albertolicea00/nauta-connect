@@ -1,10 +1,10 @@
 .workspace/
 
 # Generated build output
-nautaconnect-extension/dist/
-nautaconnect-macos/.build/
-nautaconnect-macos/dist/
-nautaconnect-windows/build/
+extension/dist/
+macos/.build/
+macos/dist/
+windows/build/
 
 # Local metadata
 .DS_Store

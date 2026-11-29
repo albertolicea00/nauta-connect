@@ -3,9 +3,9 @@
 ## Migration completed
 
 - [x] Create the root Git repository.
-- [x] Import `nautaconnect-extension` history under its original path.
-- [x] Import `nautaconnect-macos` history under its original path.
-- [x] Import `nautaconnect-windows` history under its original path.
+- [x] Import the extension history under `extension/`.
+- [x] Import the macOS history under `macos/`.
+- [x] Import the Windows history under `windows/`.
 - [x] Keep the three clients independently buildable and testable.
 - [x] Keep `.workspace/nautapy` outside the root repository because it is an unrelated nested Git repository.
 - [x] Add root-level monorepo documentation and ignore generated files.

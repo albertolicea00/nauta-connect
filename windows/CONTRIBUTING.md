@@ -15,7 +15,7 @@ Thanks for helping! This is a small, focused project — the bar for a good PR i
 
 ```sh
 git clone <your fork>
-cd nautaconnect-windows
+cd windows
 cmake -B build
 cmake --build build --config Release
 ```

@@ -14,7 +14,7 @@ Thanks for helping! This is a small, focused project — the bar for a good PR i
 
 ```sh
 git clone <your fork>
-cd nautaconnect-macos
+cd macos
 swift build          # needs Swift 5.7+ (Xcode 14+ or CLT)
 swift test
 ./scripts/build-app.sh && open dist/NautaConnect.app
