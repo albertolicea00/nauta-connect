@@ -30,3 +30,9 @@ NautaConnect is an unofficial client. Report vulnerabilities in the Nauta portal
 - Credentials are only ever sent to `https://secure.etecsa.net:8443` (the official ETECSA portal), over HTTPS, exactly like the portal's own login form.
 - Session tokens (`CSRFHW`, `ATTRIBUTE_UUID`) are kept in extension storage for the lifetime of the session so you can log out even after a browser restart.
 - No telemetry, no analytics, no third-party requests. The only host permission is the ETECSA portal.
+
+### CLI
+
+- The password is read from a hidden prompt or standard input and is used only for the login request.
+- The CLI stores the username, portal session tokens, and login timestamp in a local JSON file under the user's state directory. On POSIX systems, the file is created with mode `0600`.
+- Portal traffic uses HTTPS with certificate validation, and redirects are restricted to the ETECSA portal origin.

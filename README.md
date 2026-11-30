@@ -7,7 +7,7 @@ This repository is a monorepo containing the independently packaged clients:
 - `extension/` — Chrome and Firefox extension.
 - `macos/` — native macOS menu bar app.
 - `windows/` — native Windows system-tray app.
-- `cli/` — planned command-line client.
+- `cli/` — command-line client.
 
 Each client keeps its own technical documentation, tests, and packaging scripts where available. GitHub Actions workflows live in the root `.github/workflows/` directory. The root repository preserves the histories of the former standalone repositories through Git subtree imports.
 

@@ -12,8 +12,14 @@ windows/build/
 prompt.txt
 doc-etecsa/
 
-# CLI build and bytecode
-cli/build/
+# CLI build output
 cli/dist/
+cli/nauta
+cli/nauta.exe
+cli/nautaconnect
+cli/nautaconnect.exe
+cli/cli
+cli/cli.exe
+cli/build/
 cli/*.egg-info/
 cli/**/__pycache__/
