@@ -4,7 +4,7 @@
 
 # NautaConnect for Chrome & Firefox
 
-**Connect, disconnect and track your Nauta session — without keeping that portal tab alive.**
+**Open the official portal and check your Nauta session from the toolbar.**
 
 ![Chrome](https://img.shields.io/badge/Chrome-MV3-4285F4?logo=googlechrome&logoColor=white)
 ![Firefox](https://img.shields.io/badge/Firefox-115%2B-FF7139?logo=firefoxbrowser&logoColor=white)
@@ -17,18 +17,13 @@
 
 ---
 
-Every Nauta user in Cuba has lived this horror story: you close the portal tab (or the browser crashes), the logout button is gone forever, and your paid hours quietly bleed out. 💸
+Click NautaConnect to open or focus the official ETECSA portal. Sign in and
+disconnect using the controls on that page. While the session page stays
+open, the toolbar popup shows the state and any time values visible there,
+including sessions started directly in the browser.
 
-**NautaConnect turns your browser into the remote control for your Nauta session:**
-
-- 🔌 **Connect & disconnect in one click** from the toolbar popup — the login form never has to load again.
-- ⏱ **Session timer on the toolbar badge** — how long you've been online, always visible.
-- ⌛ **Remaining account time** fetched straight from the portal.
-- 🚪 **Logout that always works** — the session tokens are saved, so you can disconnect even after closing every tab or restarting the browser.
-- 🌐 **Español e inglés** — switch anytime in the options page.
-- 🪶 **Zero dependencies, no build step** — a few KB of vanilla JavaScript. Nothing phones home.
-
-> Works with **Nauta Hogar** and **Nauta WiFi** accounts on any ETECSA network that authenticates through [secure.etecsa.net](https://secure.etecsa.net:8443/).
+The extension reads the page with a content script. The language preference
+is stored locally. Chrome and Firefox share the same JavaScript.
 
 ## Install
 
@@ -40,13 +35,13 @@ Every Nauta user in Cuba has lived this horror story: you close the portal tab (
 1. Download `nautaconnect-firefox.zip` from [Releases](../../releases).
 2. Open `about:debugging#/runtime/this-firefox` → **Load Temporary Add-on** → pick the zip.
 
-Then click the NautaConnect icon, open **Settings**, save your `usuario@nauta.com.cu` credentials, and hit **Connect**. Store listings are on the roadmap.
+Then click the NautaConnect icon and choose **Open Nauta portal**. Sign in on the official page. Store listings are on the roadmap.
 
 Everything technical — protocol, architecture, packaging — lives in **[SPECS.md](SPECS.md)**.
 
 ## Roadmap
 
-- [x] Connect / disconnect / session timer / remaining time
+- [x] Open the portal and read session state and visible timers
 - [ ] Chrome Web Store & Firefox Add-ons listings
 - [ ] Notifications before your time runs out
 - [ ] [nauta.cu](https://www.nauta.cu/) user portal integration — balance, recharges and transfers from the popup

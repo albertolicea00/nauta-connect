@@ -1,110 +1,85 @@
 "use strict";
 
 const api = typeof browser !== "undefined" ? browser : chrome;
-
+const portal = new URL("https://secure.etecsa.net:8443/");
 const statusDot = document.getElementById("statusDot");
 const statusText = document.getElementById("statusText");
-const elapsedEl = document.getElementById("elapsed");
 const timeLeftRow = document.getElementById("timeLeftRow");
 const timeLeftValue = document.getElementById("timeLeftValue");
-const refreshBtn = document.getElementById("refreshBtn");
-const errorEl = document.getElementById("error");
+const portalTimerRow = document.getElementById("portalTimerRow");
+const portalTimerValue = document.getElementById("portalTimerValue");
 const mainBtn = document.getElementById("mainBtn");
-const optionsBtn = document.getElementById("optionsBtn");
+const errorEl = document.getElementById("error");
 
-let session = null;
-let ticker = null;
+let selectedTab;
+let refreshing = false;
 
-// Errors the background reports as keys; portal alert()s pass through verbatim.
-const ERROR_KEYS = new Set(["missingCredentials", "portalUnreachable", "logoutFailed", "badResponse"]);
-
-function formatElapsed(ms) {
-  const total = Math.floor(ms / 1000);
-  const h = Math.floor(total / 3600);
-  const m = String(Math.floor((total % 3600) / 60)).padStart(2, "0");
-  const s = String(total % 60).padStart(2, "0");
-  return `${h}:${m}:${s}`;
+async function portalTabs() {
+  const tabs = await api.tabs.query({ url: "https://secure.etecsa.net/*" });
+  return tabs.filter((tab) => tab.id !== undefined && tab.url &&
+    new URL(tab.url).origin === portal.origin);
 }
 
-function render() {
-  const connected = session !== null;
+function render(tab, snapshot) {
+  selectedTab = tab;
+  const connected = snapshot?.state === "connected";
   statusDot.classList.toggle("connected", connected);
-  statusText.textContent = NautaI18n.t(connected ? "statusConnected" : "statusDisconnected");
-  elapsedEl.hidden = !connected;
-  timeLeftRow.hidden = !connected;
-  mainBtn.textContent = NautaI18n.t(connected ? "disconnect" : "connect");
-  mainBtn.classList.toggle("disconnect", connected);
-
-  if (connected && !ticker) {
-    ticker = setInterval(tick, 1000);
-    tick();
-  } else if (!connected && ticker) {
-    clearInterval(ticker);
-    ticker = null;
-  }
+  const text = connected ? "statusConnected"
+    : snapshot?.state === "login" ? "portalSignIn"
+    : tab ? "portalUnknown" : "portalClosed";
+  statusText.textContent = NautaI18n.t(text);
+  timeLeftRow.hidden = !snapshot?.timeLeft;
+  timeLeftValue.textContent = snapshot?.timeLeft || "";
+  portalTimerRow.hidden = !snapshot?.portalTimer || snapshot.portalTimer === snapshot.timeLeft;
+  portalTimerValue.textContent = snapshot?.portalTimer || "";
+  mainBtn.textContent = NautaI18n.t(tab ? "viewPortal" : "openPortal");
 }
 
-function tick() {
-  if (session) {
-    elapsedEl.textContent = formatElapsed(Date.now() - session.loginDate);
-  }
-}
-
-function showError(message) {
-  errorEl.textContent = ERROR_KEYS.has(message) ? NautaI18n.t(message) : message;
-  errorEl.hidden = false;
-}
-
-function clearError() {
-  errorEl.hidden = true;
-}
-
-async function refreshState() {
-  const state = await api.runtime.sendMessage({ type: "getState" });
-  if (state && state.ok) {
-    session = state.session;
-    timeLeftValue.textContent = state.timeLeft || "—";
-    render();
+async function refresh() {
+  if (refreshing) return;
+  refreshing = true;
+  try {
+    const tabs = await portalTabs();
+    const snapshots = await Promise.all(tabs.map(async (tab) => {
+      try {
+        const state = await api.tabs.sendMessage(tab.id, { type: "readPortalState" });
+        return { tab, state };
+      } catch {
+        return { tab, state: null };
+      }
+    }));
+    const best = snapshots.find(({ state }) => state?.state === "connected")
+      || snapshots.find(({ tab }) => tab.active) || snapshots[0];
+    render(best?.tab, best?.state);
+    errorEl.hidden = true;
+  } catch {
+    errorEl.hidden = false;
+    errorEl.textContent = NautaI18n.t("portalTabError");
+  } finally {
+    refreshing = false;
   }
 }
 
 mainBtn.addEventListener("click", async () => {
-  clearError();
-  mainBtn.disabled = true;
-  mainBtn.textContent = NautaI18n.t("statusWorking");
   try {
-    const type = session ? "disconnect" : "connect";
-    const result = await api.runtime.sendMessage({ type });
-    if (!result.ok) {
-      showError(result.error);
-      if (result.error === "missingCredentials") {
-        api.runtime.openOptionsPage();
-      }
+    const tabs = await portalTabs();
+    const tab = tabs.find(({ id }) => id === selectedTab?.id) || tabs[0];
+    if (tab) {
+      await api.tabs.update(tab.id, { active: true });
+      await api.windows.update(tab.windowId, { focused: true });
     } else {
-      session = result.session;
+      await api.tabs.create({ url: portal.href });
     }
-  } catch (e) {
-    showError(e.message || String(e));
-  }
-  mainBtn.disabled = false;
-  render();
-  if (session) {
-    refreshTimeLeft();
+  } catch {
+    errorEl.hidden = false;
+    errorEl.textContent = NautaI18n.t("portalTabError");
   }
 });
-
-async function refreshTimeLeft() {
-  const result = await api.runtime.sendMessage({ type: "refreshTimeLeft" });
-  if (result && result.ok && result.timeLeft) {
-    timeLeftValue.textContent = result.timeLeft;
-  }
-}
-
-refreshBtn.addEventListener("click", refreshTimeLeft);
-optionsBtn.addEventListener("click", () => api.runtime.openOptionsPage());
+document.getElementById("optionsBtn").addEventListener("click", () => api.runtime.openOptionsPage());
 
 (async function init() {
   await NautaI18n.load();
   NautaI18n.apply();
-  await refreshState();
+  await refresh();
+  setInterval(refresh, 1000);
 })();

@@ -13,19 +13,19 @@
   <main>
     <div class="status-row">
       <span id="statusDot" class="dot"></span>
-      <span id="statusText" data-i18n="statusDisconnected"></span>
+      <span id="statusText" data-i18n="portalClosed"></span>
     </div>
 
-    <div id="elapsed" class="elapsed" hidden>0:00:00</div>
-
     <div id="timeLeftRow" class="timeleft" hidden>
-      <span data-i18n="timeLeft"></span>: <span id="timeLeftValue">—</span>
-      <button id="refreshBtn" class="link" data-i18n="refresh" type="button"></button>
+      <span data-i18n="timeLeft"></span>: <span id="timeLeftValue"></span>
+    </div>
+    <div id="portalTimerRow" class="timeleft" hidden>
+      <span data-i18n="portalTimer"></span>: <span id="portalTimerValue"></span>
     </div>
 
     <p id="error" class="error" hidden></p>
 
-    <button id="mainBtn" class="primary" type="button" data-i18n="connect"></button>
+    <button id="mainBtn" class="primary" type="button" data-i18n="openPortal"></button>
   </main>
 
   <footer>

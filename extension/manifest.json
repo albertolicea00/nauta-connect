@@ -21,9 +21,20 @@
     "page": "src/options/options.html",
     "open_in_tab": false
   },
-  "background": {
-    "service_worker": "src/background.js"
-  },
-  "permissions": ["storage", "alarms"],
-  "host_permissions": ["https://secure.etecsa.net:8443/*"]
+  "permissions": [
+    "storage"
+  ],
+  "host_permissions": [
+    "https://secure.etecsa.net/*"
+  ],
+  "content_scripts": [
+    {
+      "matches": [
+        "https://secure.etecsa.net/*"
+      ],
+      "js": [
+        "src/portal.js"
+      ]
+    }
+  ]
 }

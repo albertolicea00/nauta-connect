@@ -13,79 +13,40 @@ Manifest V3 browser extension (Chrome & Firefox) for the ETECSA Nauta captive po
 manifest.json            Chrome manifest (background.service_worker)
 manifest.firefox.json    Firefox manifest (background.scripts + gecko id)
 src/
-  parse.js               Pure HTML/token parsing (shared with tests)
-  background.js          Portal client, session state, messaging, badge
-  popup/                 Toolbar popup (status, timers, connect/disconnect)
-  options/               Options page (credentials, language)
-_locales/en|es/          UI strings (messages.json)
-icons/                   PNGs (16/32/48/128) generated from ../icon.svg
+  portal.js              Content script that reads visible portal state
+  popup/                 Toolbar popup (open/focus portal, display observed state)
+  options/               Language preference
+_locales/en|es/           UI strings (messages.json)
+icons/                   PNGs generated from ../icon.svg
 scripts/package.sh       Builds dist/nautaconnect-{chrome,firefox}.zip
-test/                    Node tests + anonymized portal HTML fixtures
+test/                    Node tests and anonymized portal HTML fixtures
 ```
 
-- **All portal traffic happens in the background script.** The popup and options pages only exchange messages with it (`getState`, `connect`, `disconnect`, `refreshTimeLeft`, `saveSettings`).
-- The API namespace is resolved once (`browser` on Firefox, `chrome` elsewhere); both are used promise-style.
-- One codebase, two manifests. Chrome requires a service worker; Firefox MV3 uses event pages (`background.scripts`), which also load `src/parse.js` explicitly since `importScripts` only exists in workers.
+## 3. Portal workflow
 
-## 3. ETECSA portal protocol
+- The action popup opens or focuses `https://secure.etecsa.net:8443/`.
+- The user signs in and disconnects using the controls on the official page.
+  The extension does not submit credentials or call the portal endpoints.
+- On the official origin, `portal.js` detects the login form and recognizes
+  the online page from the `getLeftTime` form. It reads visible time values from
+  the DOM when present and never returns hidden input values or session tokens.
+- The popup refreshes its snapshot while open and prefers an online page when
+  several portal tabs exist. A closed or unrecognized page is shown as unknown
+  or unavailable, since the extension cannot verify the session in that case.
 
-Reverse-engineered from the official portal pages. **It can only be exercised on a real ETECSA network (Nauta WiFi / Nauta Hogar); there is no public sandbox.** Everything below must be re-verified on-network before a release.
+## 4. Storage and permissions
 
-Base URL: `https://secure.etecsa.net:8443`
+The extension uses `storage` for the language preference. WebExtension
+match patterns scope access to `https://secure.etecsa.net/*`. The popup and
+content script additionally require the exact origin with port `8443`.
+Credentials and session state from a previous extension version are no
+longer read by the extension. See [SECURITY.md](../SECURITY.md).
 
-### 3.1 Fetch login page
-
-`GET /` (with `credentials: "include"` so the `JSESSIONID` cookie sticks). Parsed with `src/parse.js`:
-
-| Token | Source | Regex |
-|---|---|---|
-| `CSRFHW` | hidden input | `name=["']CSRFHW["'][^>]*?value=["']([^"']*)["']` |
-| `wlanuserip` | hidden input | same pattern, name `wlanuserip` |
-| `loggerId` | hidden input | same pattern, name `loggerId` |
-
-### 3.2 Login
-
-`POST //LoginServlet` (double slash intentional — matches the portal form action) with `application/x-www-form-urlencoded` body:
-
-`wlanuserip`, `wlanacname=""`, `wlanmac=""`, `firsturl=notFound.jsp`, `ssid=""`, `usertype=""`, `gotopage=/nauta_etecsa/LoginURL/pc_login.jsp`, `successpage=/nauta_etecsa/OnlineURL/pc_index.jsp`, `loggerId=<loggerId>+<username>`, `lang=es_ES`, `username`, `password`, `CSRFHW`.
-
-- **Success**: body contains `ATTRIBUTE_UUID=<hex>` → regex `ATTRIBUTE_UUID=([A-Fa-f0-9]+)`. That UUID is the logout handle.
-- **Failure**: body contains `alert("...")` → regex `alert\s*\(\s*["']([^"']+)["']`; the message is shown verbatim in the popup.
-
-### 3.3 Logout
-
-`GET /LogoutServlet?ATTRIBUTE_UUID=<uuid>&CSRFHW=<token>&wlanuserip=<ip>&username=<user>&remove=1`
-
-Success ⇔ body contains `SUCCESS` (portal answers `logoutcallback('SUCCESS')`). On failure the stored session is kept so the user can retry — dropping it would strand them logged in.
-
-### 3.4 Remaining time
-
-`POST /EtecsaQueryServlet` with `op=getLeftTime&ATTRIBUTE_UUID=<uuid>&CSRFHW=<token>&wlanuserip=<ip>&username=<user>` → body contains `HH:MM:SS` → regex `(\d{1,3}:\d{2}:\d{2})`.
-
-### 3.5 Session persistence
-
-`{username, csrfhw, wlanuserip, attributeUUID, loginDate}` is written to `chrome.storage.local` right after login. Logout therefore works after closing every tab, restarting the browser, or the MV3 service worker being killed — the core promise of the extension.
-
-## 4. State, badge and alarms
-
-- Session state lives in storage, never in service-worker memory alone (MV3 workers die at will).
-- While connected, `chrome.alarms` (1 min period) refreshes the toolbar badge with the elapsed time (`H:MM`), badge color `#00CCFF`. The popup computes seconds locally from `loginDate`.
-- On worker wake-up, state is re-derived from storage.
-
-## 5. Storage & security
-
-| Data | Where |
-|---|---|
-| Credentials | `chrome.storage.local` (see [SECURITY.md](../SECURITY.md) for the trade-off) |
-| Session tokens, language | `chrome.storage.local` |
-
-Only host permission: `https://secure.etecsa.net:8443/*`. Permissions: `storage`, `alarms`.
-
-## 6. Localization
+## 5. Localization
 
 `_locales/en` and `_locales/es` (`messages.json`). The manifest name/description use `__MSG___` keys with `default_locale: en`. Because `chrome.i18n` cannot switch language at runtime, the popup/options load the chosen locale's `messages.json` directly (`fetch` of the packaged file) and apply it to `[data-i18n]` nodes; "auto" follows `chrome.i18n.getUILanguage()`.
 
-## 7. Packaging
+## 6. Packaging
 
 ```sh
 ./scripts/package.sh
@@ -95,24 +56,19 @@ Only host permission: `https://secure.etecsa.net:8443/*`. Permissions: `storage`
 
 Load unpacked for development: `chrome://extensions` → Load unpacked (repo root). Firefox: `about:debugging` → Load Temporary Add-on. For Firefox development from the repo root, temporarily rename `manifest.firefox.json` → `manifest.json`.
 
-## 8. Testing
+## 7. Testing
 
 ```sh
 node --test
 ```
 
-Runs the parser against anonymized HTML fixtures (login page, online page, failed login) — same fixtures as the sibling native apps. Tokens/IPs are synthetic.
+Tests exercise session detection with synthetic portal fixtures and verify
+that the content script returns display data only. On an ETECSA network,
+load each build, open the portal, sign in, check the toolbar popup for visible
+time values, and disconnect on the portal page.
 
-The full login/logout flow **cannot be tested off-network**. On-network release checklist:
-
-1. Connect with a valid account → badge timer starts.
-2. Close the popup, restart the browser → state restored, Disconnect works.
-3. Disconnect → portal confirms `SUCCESS`, badge clears.
-4. Wrong password → portal alert message shown in the popup.
-5. Remaining time matches the portal's own online page.
-
-## 9. Roadmap
+## 8. Roadmap
 
 - **[nauta.cu](https://www.nauta.cu/) user portal integration**: balance, expiry, recharges and transfers from the popup. Separate host, separate auth (captcha involved) — kept out of v1.
-- Low-time notifications via `chrome.notifications` fed by §3.4 polling.
+- Low-time notifications via `chrome.notifications` when the open page displays remaining time.
 - Store listings (Chrome Web Store / AMO) once the flow is field-verified.

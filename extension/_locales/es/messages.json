@@ -1,24 +1,53 @@
 {
-  "extName": { "message": "NautaConnect" },
-  "extDescription": { "message": "Conecta, desconecta y controla tu sesión Nauta de ETECSA sin mantener abierta la pestaña del portal." },
-  "statusConnected": { "message": "Conectado" },
-  "statusDisconnected": { "message": "Desconectado" },
-  "statusWorking": { "message": "Procesando…" },
-  "connect": { "message": "Conectar" },
-  "disconnect": { "message": "Desconectar" },
-  "timeLeft": { "message": "Tiempo disponible" },
-  "refresh": { "message": "Actualizar" },
-  "settings": { "message": "Ajustes" },
-  "settingsTitle": { "message": "Ajustes de NautaConnect" },
-  "usernameLabel": { "message": "Usuario" },
-  "passwordLabel": { "message": "Contraseña" },
-  "languageLabel": { "message": "Idioma" },
-  "languageAuto": { "message": "Automático (idioma del navegador)" },
-  "save": { "message": "Guardar" },
-  "saved": { "message": "Guardado" },
-  "storageHint": { "message": "Las credenciales se guardan localmente en tu navegador y solo se envían a secure.etecsa.net." },
-  "missingCredentials": { "message": "Primero escribe tu usuario y contraseña de Nauta en Ajustes." },
-  "portalUnreachable": { "message": "No se puede acceder al portal de ETECSA. ¿Estás en una red Nauta?" },
-  "logoutFailed": { "message": "El portal no confirmó la desconexión. Inténtalo de nuevo." },
-  "badResponse": { "message": "Respuesta inesperada del portal." }
+  "extName": {
+    "message": "NautaConnect"
+  },
+  "extDescription": {
+    "message": "Abre el portal oficial de Nauta y consulta el estado de la página de sesión."
+  },
+  "statusConnected": {
+    "message": "Conectado"
+  },
+  "timeLeft": {
+    "message": "Tiempo disponible"
+  },
+  "settings": {
+    "message": "Ajustes"
+  },
+  "settingsTitle": {
+    "message": "Ajustes de NautaConnect"
+  },
+  "languageLabel": {
+    "message": "Idioma"
+  },
+  "languageAuto": {
+    "message": "Automático (idioma del navegador)"
+  },
+  "save": {
+    "message": "Guardar"
+  },
+  "saved": {
+    "message": "Guardado"
+  },
+  "portalSignIn": {
+    "message": "Inicia sesión en el portal"
+  },
+  "portalUnknown": {
+    "message": "Esperando la página del portal"
+  },
+  "portalClosed": {
+    "message": "Abre el portal Nauta para consultar tu sesión"
+  },
+  "openPortal": {
+    "message": "Abrir portal Nauta"
+  },
+  "viewPortal": {
+    "message": "Ver portal Nauta"
+  },
+  "portalTimer": {
+    "message": "Reloj del portal"
+  },
+  "portalTabError": {
+    "message": "No se pudo acceder a la pestaña del portal Nauta."
+  }
 }

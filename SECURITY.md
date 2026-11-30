@@ -26,10 +26,9 @@ NautaConnect is an unofficial client. Report vulnerabilities in the Nauta portal
 
 ### Browser extension
 
-- Your Nauta username and password are stored with `chrome.storage.local`, scoped to this extension. **Browsers do not encrypt extension storage at rest** — anyone with access to your OS user profile could read it. This is a deliberate trade-off for a no-dependency extension; if your threat model includes local attackers, prefer the native NautaConnect apps, which use the OS keychain/credential manager.
-- Credentials are only ever sent to `https://secure.etecsa.net:8443` (the official ETECSA portal), over HTTPS, exactly like the portal's own login form.
-- Session tokens (`CSRFHW`, `ATTRIBUTE_UUID`) are kept in extension storage for the lifetime of the session so you can log out even after a browser restart.
-- No telemetry, no analytics, no third-party requests. The only host permission is the ETECSA portal.
+- Credentials are entered on the official ETECSA portal. The extension reads visible status and time from the open portal tab without collecting credentials or session tokens.
+- The current version uses extension storage for its language preference. Earlier versions may still have legacy data in their local storage.
+- The manifest limits host access to `secure.etecsa.net`. The content script and popup limit session observation to the HTTPS origin on port `8443`.
 
 ### CLI
 
