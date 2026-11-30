@@ -8,7 +8,7 @@ final class SettingsWindowController: NSWindowController, NSWindowDelegate {
     private let passwordField = NSSecureTextField()
     private let languagePopup = NSPopUpButton()
     private let iconPopup = NSPopUpButton()
-    private let tabs = NSTabView()
+    private var tabs = NSTabView()
     private let icons = MenuBarIcon.allCases.filter(\.isAvailable)
     private let launchAtLoginCheckbox = NSButton(checkboxWithTitle: "", target: nil, action: nil)
     private let showElapsedCheckbox = NSButton(checkboxWithTitle: "", target: nil, action: nil)
@@ -27,6 +27,7 @@ final class SettingsWindowController: NSWindowController, NSWindowDelegate {
         window.center()
         self.init(window: window)
         window.delegate = self
+        usernameField.widthAnchor.constraint(greaterThanOrEqualToConstant: 220).isActive = true
         buildUI()
         loadValues()
     }
@@ -90,7 +91,6 @@ final class SettingsWindowController: NSWindowController, NSWindowDelegate {
             tabs.bottomAnchor.constraint(equalTo: saveButton.topAnchor, constant: -12),
             saveButton.trailingAnchor.constraint(equalTo: tabs.trailingAnchor),
             saveButton.bottomAnchor.constraint(equalTo: content.bottomAnchor, constant: -14),
-            usernameField.widthAnchor.constraint(greaterThanOrEqualToConstant: 220),
         ])
     }
 
@@ -123,12 +123,11 @@ final class SettingsWindowController: NSWindowController, NSWindowDelegate {
 
     private func loadValues() {
         usernameField.stringValue = store.username
-        if !store.username.isEmpty,
-           KeychainHelper.loadPassword(account: store.username) != nil {
-            passwordField.placeholderString = L10n.t(.passwordStored)
-        } else {
-            forgetCheckbox.isEnabled = false
-        }
+        passwordField.stringValue = ""
+        let hasPassword = !store.username.isEmpty && KeychainHelper.loadPassword(account: store.username) != nil
+        passwordField.placeholderString = hasPassword ? L10n.t(.passwordStored) : nil
+        forgetCheckbox.isEnabled = hasPassword
+        forgetCheckbox.state = .off
         showElapsedCheckbox.state = store.showElapsed ? .on : .off
         iconPopup.selectItem(at: icons.firstIndex { $0.rawValue == store.menuBarIcon } ?? 0)
         languagePopup.selectItem(at: Language.allCases.firstIndex(of: store.language) ?? 0)
@@ -139,10 +138,16 @@ final class SettingsWindowController: NSWindowController, NSWindowDelegate {
     }
 
     @objc private func save() {
+        guard window?.makeFirstResponder(nil) == true else { return }
         let username = usernameField.stringValue.trimmingCharacters(in: .whitespaces)
         let password = passwordField.stringValue
         guard !password.contains("\n"), !password.contains("\r") else {
             showError(.invalidPassword)
+            return
+        }
+        if !password.isEmpty && username.isEmpty {
+            tabs.selectTabViewItem(withIdentifier: L10n.Key.accountTab.rawValue)
+            window?.makeFirstResponder(usernameField)
             return
         }
         if forgetCheckbox.state == .on {
@@ -152,11 +157,6 @@ final class SettingsWindowController: NSWindowController, NSWindowDelegate {
             }
         }
         if !password.isEmpty {
-            guard !username.isEmpty else {
-                tabs.selectTabViewItem(withIdentifier: L10n.Key.accountTab.rawValue)
-                window?.makeFirstResponder(usernameField)
-                return
-            }
             guard KeychainHelper.savePassword(password, account: username) else {
                 showError(.keychainError)
                 return
@@ -168,9 +168,8 @@ final class SettingsWindowController: NSWindowController, NSWindowDelegate {
         store.menuBarIcon = icons[iconPopup.indexOfSelectedItem].rawValue
         let language = Language.allCases[languagePopup.indexOfSelectedItem]
         store.language = language
-        L10n.language = language
-        onSave?()
 
+        var launchError = false
         if #available(macOS 13.0, *) {
             do {
                 let status = SMAppService.mainApp.status
@@ -181,13 +180,32 @@ final class SettingsWindowController: NSWindowController, NSWindowDelegate {
                     try SMAppService.mainApp.unregister()
                 }
             } catch {
-                showError(.launchError)
-                return
+                launchError = true
             }
         }
 
-        // Language may have changed; rebuild the window next time it opens.
-        close()
+        if L10n.language != language {
+            L10n.language = language
+            rebuildLocalizedUI()
+        }
+        loadValues()
+        onSave?()
+        if launchError { showError(.launchError) }
+    }
+
+    private func rebuildLocalizedUI() {
+        guard let window, let content = window.contentView else { return }
+        let selected = tabs.selectedTabViewItem.map { tabs.indexOfTabViewItem($0) } ?? 0
+        for control in [usernameField, passwordField, languagePopup, iconPopup, launchAtLoginCheckbox,
+                        showElapsedCheckbox, forgetCheckbox] as [NSView] {
+            control.removeFromSuperview()
+        }
+        languagePopup.removeAllItems()
+        iconPopup.removeAllItems()
+        tabs = NSTabView()
+        window.contentView = NSView(frame: content.bounds)
+        buildUI()
+        tabs.selectTabViewItem(at: selected)
     }
 
     @objc private func enableCLI() {
