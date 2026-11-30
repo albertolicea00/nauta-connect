@@ -1,5 +1,5 @@
 #!/bin/sh
-# Regenerates assets/AppIcon.icns from assets/app-icon-macos.svg.
+# Regenerates assets/AppIcon.icns from ../icon.svg.
 # Requires librsvg (brew install librsvg); iconutil ships with macOS.
 set -eu
 
@@ -15,8 +15,8 @@ mkdir -p "$ICONSET"
 
 for size in 16 32 128 256 512; do
     double=$((size * 2))
-    rsvg-convert -w "$size" -h "$size" assets/app-icon-macos.svg -o "$ICONSET/icon_${size}x${size}.png"
-    rsvg-convert -w "$double" -h "$double" assets/app-icon-macos.svg -o "$ICONSET/icon_${size}x${size}@2x.png"
+    rsvg-convert -w "$size" -h "$size" ../icon.svg -o "$ICONSET/icon_${size}x${size}.png"
+    rsvg-convert -w "$double" -h "$double" ../icon.svg -o "$ICONSET/icon_${size}x${size}@2x.png"
 done
 
 iconutil -c icns "$ICONSET" -o assets/AppIcon.icns

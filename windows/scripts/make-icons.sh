@@ -1,5 +1,5 @@
 #!/bin/sh
-# Regenerates res/icon.ico from assets/app-icon.svg.
+# Regenerates res/icon.ico from ../icon.svg.
 # Requires rsvg-convert (librsvg) and Python 3 with Pillow.
 set -eu
 
@@ -14,7 +14,7 @@ TMP="$(mktemp -d)"
 trap 'rm -rf "$TMP"' EXIT
 
 for size in 16 24 32 48 64 128 256; do
-    rsvg-convert -w "$size" -h "$size" assets/app-icon.svg -o "$TMP/icon$size.png"
+    rsvg-convert -w "$size" -h "$size" ../icon.svg -o "$TMP/icon$size.png"
 done
 
 python3 - "$TMP" <<'PY'

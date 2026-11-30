@@ -18,7 +18,7 @@ src/
   popup/                 Toolbar popup (status, timers, connect/disconnect)
   options/               Options page (credentials, language)
 _locales/en|es/          UI strings (messages.json)
-icons/                   icon.svg + generated PNGs (16/32/48/128)
+icons/                   PNGs (16/32/48/128) generated from ../icon.svg
 scripts/package.sh       Builds dist/nautaconnect-{chrome,firefox}.zip
 test/                    Node tests + anonymized portal HTML fixtures
 ```

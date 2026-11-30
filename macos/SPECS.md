@@ -25,7 +25,7 @@ Sources/
 Tests/
   NautaConnectCoreTests/  CLIClientTests, PortalParserTests + Fixtures/
 scripts/                build-app.sh (bundles .app), make-icons.sh (SVG → .icns)
-assets/                 icon.svg, app-icon-macos.svg, AppIcon.icns
+assets/                 AppIcon.icns generated from ../icon.svg
 ```
 
 The app is an `LSUIElement` (no Dock icon). The `NSStatusItem` provides the menu and the optional elapsed-time title. The UI polls the bundled `Contents/Helpers/nauta` for shared session status every 15 seconds and runs login and logout asynchronously. Login passes the password through standard input. Settings opens in a separate AppKit window.
