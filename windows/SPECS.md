@@ -24,17 +24,17 @@ src/
   credentials.{h,cpp}  Windows Credential Manager wrapper
   i18n.{h,cpp}       Bilingual (EN/ES) string table
 res/                 app.rc (icon, version info, settings dialog), icon.ico, resource.h
-tests/               Portable parser tests + anonymized HTML fixtures
+tests/               Portable parser tests, bundled CLI smoke test, anonymized HTML fixtures
 scripts/             make-icons.sh (SVG → .ico regeneration)
 ```
 
-Threading model: all UI on the main thread. Network calls (`login`, `logout`, `getLeftTime`) run on detached worker threads that `PostMessage` their result back to the hidden window (`WM_APP_*`). The UI is never blocked; concurrent operations are prevented by the state machine (`Connecting…`/`Disconnecting…` states disable the actions).
+Threading model: all UI on the main thread. CLI commands (`login`, `logout`, `status --json`) run on detached worker threads that `PostMessage` their result back to the hidden window (`WM_APP_*`). The UI is never blocked; concurrent operations are prevented by the state machine (`Connecting…`/`Disconnecting…` states disable the actions).
 
 ## 3. ETECSA portal protocol
 
 Reverse-engineered from the official portal pages. **It can only be exercised on a real ETECSA network (Nauta WiFi / Nauta Hogar); there is no public sandbox.** Everything below must be re-verified on-network before a release.
 
-Base URL: `https://secure.etecsa.net:8443` (WinHTTP session keeps the `JSESSIONID` cookie automatically).
+Base URL: `https://secure.etecsa.net:8443`. The Go CLI maintains the `JSESSIONID` cookie during login.
 
 ### 3.1 Fetch login page
 
@@ -42,7 +42,7 @@ Base URL: `https://secure.etecsa.net:8443` (WinHTTP session keeps the `JSESSIONI
 GET /
 ```
 
-Parsed with `portal_parse` (std::regex):
+The Go CLI parses the hidden inputs. The legacy parser fixtures cover these patterns:
 
 | Token | Source | Regex |
 |---|---|---|
@@ -85,7 +85,7 @@ Response body contains the remaining time as `HH:MM:SS` (hours may exceed 2 digi
 
 ### 3.6 Network detection
 
-Before connecting, the client probes `GET /` with a short timeout. Unreachable portal ⇒ "Not on a Nauta network" state; connect stays disabled.
+The CLI probes `GET /` before submitting credentials and retries a transient probe failure. The tray polls the shared session so actions from the terminal are reflected in the menu.
 
 ## 4. Storage & security
 
@@ -95,7 +95,7 @@ Before connecting, the client probes `GET /` with a short timeout. Unreachable p
 | Username, language | `%APPDATA%\NautaConnect\settings.ini` |
 | Current session tokens | Shared Go CLI session file under `%LOCALAPPDATA%` |
 
-TLS certificate validation is never disabled. See [SECURITY.md](../SECURITY.md).
+The Windows workflow runs `test_cli.exe` with a temporary state directory to verify status and logout through the bundled helper. TLS certificate validation is never disabled. See [SECURITY.md](../SECURITY.md).
 
 ## 5. Localization
 
