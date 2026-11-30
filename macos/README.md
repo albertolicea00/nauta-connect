@@ -37,9 +37,10 @@ If you use the internet in Cuba, you know the ritual: open the ETECSA captive po
 
 In Settings, use **Account** to manage the stored password, **Appearance** to choose the menu bar icon and timer visibility, and **General** to change the language or enable launch at login on macOS 13 or later. The app and the Go CLI share one session, so you can connect from the menu and disconnect from a terminal.
 
-To use the bundled CLI from Terminal, choose **Enable nauta Command…** in
-Settings. After confirming the change to your zsh configuration, open a new
-Terminal window and run `nauta up`. The alias points to the current location of
+To use the bundled CLI from your shell, open the **Terminal** tab in Settings.
+Select `nauta`, `nautaconnect`, or both, then choose **Install Selected Aliases…**.
+After confirming the change to your zsh configuration, open a new Terminal window.
+Both command names support `up`, `login`, and `connect`. The alias points to the current location of
 the app, so place the app in its final folder before enabling it.
 
 To build locally, install Swift and Go, then run from the repository root:

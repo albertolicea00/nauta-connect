@@ -29,7 +29,7 @@ nauta status --json
 nauta logout
 ```
 
-`up` and `down` are aliases for `login` and `logout`. Login prompts for a
+`up` and `connect` are aliases for `login`. `down` is an alias for `logout`. Login prompts for a
 password without echoing it. Scripts can provide the password from their
 secret source using `login --user USER --password-stdin`. Session data is
 saved locally so you can log out from another terminal. The password is used

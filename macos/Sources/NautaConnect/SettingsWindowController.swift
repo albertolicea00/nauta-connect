@@ -10,6 +10,9 @@ final class SettingsWindowController: NSWindowController, NSWindowDelegate, NSTa
     private let iconPopup = NSPopUpButton()
     private var tabs = NSTabView()
     private weak var applyButton: NSButton?
+    private weak var installAliasesButton: NSButton?
+    private weak var terminalExamples: NSTextField?
+    private var aliasButtons: [ShellAlias.Command: NSButton] = [:]
     private let icons = MenuBarIcon.allCases.filter(\.isAvailable)
     private let launchAtLoginCheckbox = NSButton(checkboxWithTitle: "", target: nil, action: nil)
     private let showElapsedCheckbox = NSButton(checkboxWithTitle: "", target: nil, action: nil)
@@ -19,7 +22,7 @@ final class SettingsWindowController: NSWindowController, NSWindowDelegate, NSTa
 
     convenience init() {
         let window = NSWindow(
-            contentRect: NSRect(x: 0, y: 0, width: 460, height: 245),
+            contentRect: NSRect(x: 0, y: 0, width: 480, height: 300),
             styleMask: [.titled, .closable],
             backing: .buffered,
             defer: false
@@ -56,9 +59,6 @@ final class SettingsWindowController: NSWindowController, NSWindowDelegate, NSTa
         saveButton.keyEquivalent = "\r"
         applyButton = saveButton
 
-        let cliButton = NSButton(title: L10n.t(.enableCLI), target: self, action: #selector(enableCLI))
-        cliButton.bezelStyle = .rounded
-
         iconPopup.setAccessibilityLabel(L10n.t(.menuBarIcon))
         for icon in icons {
             iconPopup.addItem(withTitle: icon.label)
@@ -78,8 +78,8 @@ final class SettingsWindowController: NSWindowController, NSWindowDelegate, NSTa
         if #available(macOS 13.0, *) {
             general.append([NSGridCell.emptyContentView, launchAtLoginCheckbox])
         }
-        general.append([NSGridCell.emptyContentView, cliButton])
         addTab(.generalTab, rows: general)
+        addTerminalTab()
         addAboutTab()
         tabs.delegate = self
 
@@ -124,7 +124,66 @@ final class SettingsWindowController: NSWindowController, NSWindowDelegate, NSTa
     }
 
     func tabView(_ tabView: NSTabView, didSelect tabViewItem: NSTabViewItem?) {
-        applyButton?.isHidden = tabViewItem?.identifier as? String == L10n.Key.aboutTab.rawValue
+        let identifier = tabViewItem?.identifier as? String
+        applyButton?.isHidden = [L10n.Key.aboutTab.rawValue, L10n.Key.terminalTab.rawValue].contains(identifier ?? "")
+    }
+
+    private func addTerminalTab() {
+        let tab = NSTabViewItem(identifier: L10n.Key.terminalTab.rawValue)
+        tab.label = L10n.t(.terminalTab)
+        let page = NSView()
+        tab.view = page
+
+        let intro = NSTextField(wrappingLabelWithString: L10n.t(.terminalIntro))
+        let names = NSStackView()
+        names.orientation = .horizontal
+        names.spacing = 18
+        let selected = selectedAliases
+        aliasButtons.removeAll()
+        for command in ShellAlias.Command.allCases {
+            let button = NSButton(checkboxWithTitle: command.rawValue, target: self, action: #selector(updateTerminalExamples))
+            button.state = selected.contains(command) || (selected.isEmpty && command == .nauta) ? .on : .off
+            aliasButtons[command] = button
+            names.addArrangedSubview(button)
+        }
+
+        let examples = NSTextField(labelWithString: "")
+        examples.font = .monospacedSystemFont(ofSize: NSFont.smallSystemFontSize, weight: .regular)
+        terminalExamples = examples
+        let install = NSButton(title: L10n.t(.enableCLI), target: self, action: #selector(enableCLI))
+        install.bezelStyle = .rounded
+        installAliasesButton = install
+
+        let stack = NSStackView(views: [intro, names, examples, install])
+        stack.orientation = .vertical
+        stack.alignment = .leading
+        stack.spacing = 12
+        stack.translatesAutoresizingMaskIntoConstraints = false
+        page.addSubview(stack)
+        NSLayoutConstraint.activate([
+            stack.topAnchor.constraint(equalTo: page.topAnchor, constant: 16),
+            stack.leadingAnchor.constraint(equalTo: page.leadingAnchor, constant: 18),
+            stack.trailingAnchor.constraint(equalTo: page.trailingAnchor, constant: -18),
+            stack.bottomAnchor.constraint(lessThanOrEqualTo: page.bottomAnchor, constant: -12),
+            intro.widthAnchor.constraint(equalTo: stack.widthAnchor),
+        ])
+        updateTerminalExamples()
+        tabs.addTabViewItem(tab)
+    }
+
+    private var selectedAliases: [ShellAlias.Command] {
+        ShellAlias.Command.allCases.filter { aliasButtons[$0]?.state == .on }
+    }
+
+    @objc private func updateTerminalExamples() {
+        let selected = selectedAliases
+        installAliasesButton?.isEnabled = !selected.isEmpty
+        if let name = selected.first?.rawValue {
+            let connectName = selected.last?.rawValue ?? name
+            terminalExamples?.stringValue = "\(name) up\n\(name) login\n\(connectName) connect"
+        } else {
+            terminalExamples?.stringValue = ""
+        }
     }
 
     private func addAboutTab() {
@@ -253,24 +312,26 @@ final class SettingsWindowController: NSWindowController, NSWindowDelegate, NSTa
 
     @objc private func enableCLI() {
         guard let window else { return }
+        let aliases = selectedAliases
+        guard !aliases.isEmpty else { return }
         let files = FileManager.default
         let configuration = (ProcessInfo.processInfo.environment["ZDOTDIR"]
             .flatMap { $0.isEmpty ? nil : URL(fileURLWithPath: $0, isDirectory: true) }
             ?? files.homeDirectoryForCurrentUser).appendingPathComponent(".zshrc")
         let prompt = NSAlert()
         prompt.messageText = L10n.t(.enableCLI)
-        prompt.informativeText = L10n.t(.shellAliasPrompt) + "\n\n" + configuration.path
+        prompt.informativeText = L10n.t(.shellAliasPrompt) + "\n\n" + aliases.map(\.rawValue).joined(separator: ", ") + "\n" + configuration.path
         prompt.addButton(withTitle: L10n.t(.enableCLI))
         prompt.addButton(withTitle: L10n.t(.cancel))
         prompt.beginSheetModal(for: window) { [weak self] response in
             guard response == .alertFirstButtonReturn, let self else { return }
             do {
-                try ShellAlias.install(executable: CLIClient.bundledExecutable, configuration: configuration)
+                try ShellAlias.install(commands: aliases, executable: CLIClient.bundledExecutable, configuration: configuration)
                 let result = NSAlert()
                 result.messageText = L10n.t(.shellAliasReady)
                 result.beginSheetModal(for: window)
-            } catch ShellAlias.InstallError.existingAlias {
-                showError(.shellAliasConflict)
+            } catch ShellAlias.InstallError.existingAlias(let command) {
+                showMessage(String(format: L10n.t(.shellAliasConflict), command.rawValue))
             } catch ShellAlias.InstallError.cliMissing {
                 showError(.cliUnavailable)
             } catch {
@@ -280,10 +341,14 @@ final class SettingsWindowController: NSWindowController, NSWindowDelegate, NSTa
     }
 
     private func showError(_ key: L10n.Key) {
+        showMessage(L10n.t(key))
+    }
+
+    private func showMessage(_ message: String) {
         guard let window else { return }
         let alert = NSAlert()
         alert.alertStyle = .warning
-        alert.messageText = L10n.t(key)
+        alert.messageText = message
         alert.beginSheetModal(for: window)
     }
 

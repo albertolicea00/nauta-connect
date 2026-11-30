@@ -54,6 +54,8 @@ public enum L10n {
         case aboutVersion
         case aboutLicense
         case iconCuba
+        case terminalTab
+        case terminalIntro
         case statusConnected
         case statusDisconnected
         case statusNotOnNetwork
@@ -94,10 +96,10 @@ public enum L10n {
             .forgetPassword: "Remove saved password",
             .keychainError: "Could not update the password in Keychain.",
             .launchError: "Could not change the login item.",
-            .enableCLI: "Enable nauta Command…",
-            .shellAliasPrompt: "Add an alias to your zsh configuration so you can run nauta up in Terminal.",
-            .shellAliasReady: "Open a new Terminal window and run nauta up.",
-            .shellAliasConflict: "Your zsh configuration already defines a nauta alias.",
+            .enableCLI: "Install Selected Aliases…",
+            .shellAliasPrompt: "Add the selected aliases to your zsh configuration.",
+            .shellAliasReady: "Open a new Terminal window to use the selected aliases.",
+            .shellAliasConflict: "Your zsh configuration already defines the %@ alias.",
             .shellAliasFailed: "Could not update the zsh configuration.",
             .cancel: "Cancel",
             .accountTab: "Account",
@@ -115,6 +117,8 @@ public enum L10n {
             .aboutVersion: "Version %@ (build %@)",
             .aboutLicense: "MIT License",
             .iconCuba: "Cuban flag",
+            .terminalTab: "Terminal",
+            .terminalIntro: "Use the CLI included with NautaConnect from zsh. Choose either command name or both. They share the same session as the menu bar app.",
             .statusConnected: "Connected",
             .statusDisconnected: "Disconnected",
             .statusNotOnNetwork: "Not on a Nauta network",
@@ -149,10 +153,10 @@ public enum L10n {
             .forgetPassword: "Eliminar la contraseña guardada",
             .keychainError: "No se pudo actualizar la contraseña en el Llavero.",
             .launchError: "No se pudo cambiar el ítem de inicio.",
-            .enableCLI: "Activar comando nauta…",
-            .shellAliasPrompt: "Añade un alias a la configuración de zsh para usar nauta up en Terminal.",
-            .shellAliasReady: "Abre una ventana nueva de Terminal y ejecuta nauta up.",
-            .shellAliasConflict: "Tu configuración de zsh ya define un alias nauta.",
+            .enableCLI: "Instalar alias seleccionados…",
+            .shellAliasPrompt: "Añade los alias seleccionados a la configuración de zsh.",
+            .shellAliasReady: "Abre una ventana nueva de Terminal para usar los alias seleccionados.",
+            .shellAliasConflict: "Tu configuración de zsh ya define el alias %@.",
             .shellAliasFailed: "No se pudo actualizar la configuración de zsh.",
             .cancel: "Cancelar",
             .accountTab: "Cuenta",
@@ -170,6 +174,8 @@ public enum L10n {
             .aboutVersion: "Versión %@ (compilación %@)",
             .aboutLicense: "Licencia MIT",
             .iconCuba: "Bandera de Cuba",
+            .terminalTab: "Terminal",
+            .terminalIntro: "Usa la CLI incluida con NautaConnect desde zsh. Elige uno o ambos nombres de comando. Los dos comparten la sesión de la app de la barra de menús.",
             .statusConnected: "Conectado",
             .statusDisconnected: "Desconectado",
             .statusNotOnNetwork: "No estás en una red Nauta",

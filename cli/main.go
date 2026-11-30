@@ -266,7 +266,7 @@ func run(ctx context.Context, argv []string) (int, language, error) {
 	}
 	if global.NArg() == 0 || errors.Is(err, pflag.ErrHelp) {
 		fmt.Println(l.text("usage"))
-		fmt.Printf("%s:\n  login, up       %s\n  logout, down    %s\n  status          %s\n  run-connected   %s\n",
+		fmt.Printf("%s:\n  login, up, connect  %s\n  logout, down    %s\n  status          %s\n  run-connected   %s\n",
 			l.text("commands"), l.text("login_help"), l.text("logout_help"), l.text("status_help"), l.text("run_help"))
 		return 0, l, nil
 	}
@@ -280,7 +280,7 @@ func run(ctx context.Context, argv []string) (int, language, error) {
 	var stdin, asJSON bool
 	var seconds uint64
 	switch command {
-	case "login", "up", "run-connected":
+	case "login", "up", "connect", "run-connected":
 		flags.StringVarP(&user, "user", "u", "", l.text("user_help"))
 		flags.BoolVar(&stdin, "password-stdin", false, l.text("stdin_help"))
 		if command != "run-connected" {
