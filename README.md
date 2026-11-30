@@ -13,7 +13,7 @@ Each client keeps its own technical documentation, tests, and packaging scripts 
 
 ## Development
 
-Read the component `README.md`, `SPECS.md`, and `CLAUDE.md` before changing a client.
+Read the [repository instructions](AGENTS.md) and the relevant component documentation before making changes.
 
 ```sh
 cd extension && node --test

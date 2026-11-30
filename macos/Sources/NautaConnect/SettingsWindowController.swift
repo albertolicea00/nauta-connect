@@ -219,7 +219,8 @@ final class SettingsWindowController: NSWindowController, NSWindowDelegate, NSTa
         name.font = .systemFont(ofSize: NSFont.systemFontSize + 4, weight: .semibold)
         let version = Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? "—"
         let build = Bundle.main.object(forInfoDictionaryKey: "CFBundleVersion") as? String ?? "—"
-        let versionLabel = NSTextField(labelWithString: String(format: L10n.t(.aboutVersion), version, build))
+        let versionName = version == "—" ? version : "v" + version
+        let versionLabel = NSTextField(labelWithString: String(format: L10n.t(.aboutVersion), versionName, build))
         let license = NSTextField(labelWithString: L10n.t(.aboutLicense))
         license.textColor = .secondaryLabelColor
 
