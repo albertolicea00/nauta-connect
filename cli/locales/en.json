@@ -58,7 +58,7 @@
   "unexpected_args": "Unexpected arguments: %s",
   "unknown": "unavailable",
   "unknown_command": "Unknown command: %s",
-  "usage": "Usage: nauta [--lang %s] [--timeout SECONDS] <command> [options]",
+  "usage": "Usage: nauta [--version] [--lang %s] [--timeout SECONDS] <command> [options]",
   "user": "Provide a Nauta username with --user or as an argument.",
   "user_help": "Nauta username"
 }

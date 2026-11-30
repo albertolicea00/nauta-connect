@@ -58,7 +58,7 @@
   "unexpected_args": "Argumentos inesperados: %s",
   "unknown": "no disponible",
   "unknown_command": "Comando desconocido: %s",
-  "usage": "Uso: nauta [--lang %s] [--timeout SEGUNDOS] <comando> [opciones]",
+  "usage": "Uso: nauta [--version] [--lang %s] [--timeout SEGUNDOS] <comando> [opciones]",
   "user": "Indica el usuario Nauta con --user o como argumento.",
   "user_help": "Usuario Nauta"
 }

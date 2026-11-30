@@ -22,6 +22,8 @@ switching to Go. The Go CLI uses its own session file.
 
 ## Usage
 
+Run `nauta --version` to print the version (`0.1.0`).
+
 ```sh
 nauta login usuario@nauta.com.cu
 nauta status

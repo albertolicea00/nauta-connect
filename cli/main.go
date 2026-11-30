@@ -17,6 +17,8 @@ import (
 	"golang.org/x/term"
 )
 
+const version = "0.1.0"
+
 type message string
 
 func (m message) Error() string { return string(m) }
@@ -214,6 +216,7 @@ func run(ctx context.Context, argv []string) (int, language, error) {
 	choices := strings.Join(availableLanguages, "|")
 	lang := global.String("lang", string(defaultLang), choices)
 	timeout := global.Uint64("timeout", 10, defaultLang.text("timeout_help"))
+	showVersion := global.BoolP("version", "v", false, "")
 	global.Usage = func() {}
 	err := global.Parse(argv)
 	if err != nil && !errors.Is(err, pflag.ErrHelp) {
@@ -222,6 +225,10 @@ func run(ctx context.Context, argv []string) (int, language, error) {
 	l := language(*lang)
 	if _, ok := catalogs[l]; !ok {
 		return 2, defaultLang, fmt.Errorf(defaultLang.text("invalid_language"), choices)
+	}
+	if *showVersion {
+		fmt.Println(version)
+		return 0, l, nil
 	}
 	if global.NArg() == 0 || errors.Is(err, pflag.ErrHelp) {
 		fmt.Println(fmt.Sprintf(l.text("usage"), choices))
