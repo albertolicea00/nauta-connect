@@ -1,24 +1,42 @@
 import Foundation
 
-public enum Language: String, CaseIterable {
-    case english = "en"
-    case spanish = "es"
+public struct Language: RawRepresentable, CaseIterable, Equatable {
+    public let rawValue: String
 
-    /// Follows the user's preferred system language.
+    public static let english = Language(code: "en")
+    public static let spanish = Language(code: "es")
+
+    private init(code: String) {
+        rawValue = code
+    }
+
+    public init?(rawValue: String) {
+        guard Localizations.catalogs[rawValue] != nil else { return nil }
+        self.init(code: rawValue)
+    }
+
+    public static var allCases: [Language] {
+        Localizations.catalogs.keys.sorted().map { Language(code: $0) }
+    }
+
     public static var system: Language {
-        (Locale.preferredLanguages.first ?? "en").hasPrefix("es") ? .spanish : .english
+        for preference in Locale.preferredLanguages {
+            var parts = preference.lowercased().replacingOccurrences(of: "_", with: "-").split(separator: "-")
+            while !parts.isEmpty {
+                if let language = Language(rawValue: parts.joined(separator: "-")) {
+                    return language
+                }
+                parts.removeLast()
+            }
+        }
+        return .english
     }
 
     public var displayName: String {
-        switch self {
-        case .english: return "English"
-        case .spanish: return "Español"
-        }
+        Localizations.catalogs[rawValue]?.name ?? rawValue
     }
 }
 
-/// In-code bilingual string table. Exhaustive per language: a missing
-/// translation is a compile-time problem, not a runtime surprise.
 public enum L10n {
     public static var language: Language = .english
 
@@ -90,141 +108,31 @@ public enum L10n {
     }
 
     public static func t(_ key: Key) -> String {
-        table[language]?[key] ?? key.rawValue
+        Localizations.catalogs[language.rawValue]?.messages[key.rawValue]
+            ?? Localizations.catalogs[Language.english.rawValue]?.messages[key.rawValue]
+            ?? key.rawValue
     }
 
-    private static let table: [Language: [Key: String]] = [
-        .english: [
-            .statusExhausted: "Session time exhausted",
-            .statusUnknown: "Saved session · Status unavailable",
-            .legacySession: "Session from a previous version",
-            .cliUnavailable: "The Nauta command could not be started.",
-            .invalidPassword: "Enter a password without line breaks.",
-            .showElapsed: "Show elapsed time in the menu bar",
-            .passwordStored: "Saved in Keychain",
-            .forgetPassword: "Remove saved password",
-            .keychainError: "Could not update the password in Keychain.",
-            .launchError: "Could not change the login item.",
-            .enableCLI: "Install Selected Aliases…",
-            .shellAliasPrompt: "Add the selected aliases to your zsh configuration.",
-            .shellAliasReady: "Open a new Terminal window to use the selected aliases.",
-            .shellAliasConflict: "Your zsh configuration already defines the %@ alias.",
-            .shellAliasFailed: "Could not update the zsh configuration.",
-            .cancel: "Cancel",
-            .accountTab: "Account",
-            .appearanceTab: "Appearance",
-            .generalTab: "General",
-            .menuBarIcon: "Menu bar icon:",
-            .iconGlobe: "Globe",
-            .iconHome: "Home Wi-Fi",
-            .iconRouter: "Router",
-            .iconWiFi: "Wi-Fi",
-            .iconAntenna: "Antenna",
-            .iconNetwork: "Network",
-            .aboutTab: "About",
-            .aboutMenu: "About NautaConnect",
-            .aboutVersion: "Version %@ (build %@)",
-            .aboutLicense: "MIT License",
-            .iconCuba: "Cuban flag",
-            .terminalTab: "Terminal",
-            .terminalIntro: "Use the CLI included with NautaConnect from zsh. Choose either command name or both. They share the same session as the menu bar app.",
-            .importSession: "Import Browser Session…",
-            .importAction: "Import Session",
-            .importInstructions: "In the browser tab where Nauta is connected, choose View Page Source and copy all of the source. Enter the username for that session below.",
-            .importMissingSource: "Copy the source of the active Nauta page before importing.",
-            .retryCount: "Connection retries:",
-            .retryRange: "Enter a retry limit from 0 to 999999.",
-            .retryCountdown: "Attempt %d/%d · Next in %d s",
-            .cancelRetry: "Cancel Connection",
-            .cancelingRetry: "Canceling connection…",
-            .statusConnected: "Connected",
-            .statusDisconnected: "Disconnected",
-            .statusNotOnNetwork: "Not on a Nauta network",
-            .statusWorking: "Working…",
-            .connect: "Connect",
-            .disconnect: "Disconnect",
-            .timeLeft: "Time left",
-            .timeLeftUnknown: "Time left: —",
-            .sessionTime: "Session",
-            .settings: "Settings…",
-            .quit: "Quit NautaConnect",
-            .settingsTitle: "NautaConnect Settings",
-            .usernameLabel: "Username:",
-            .usernamePlaceholder: "user@nauta.com.cu",
-            .passwordLabel: "Password:",
-            .languageLabel: "Language:",
-            .launchAtLogin: "Launch at login",
-            .save: "Save and Apply",
-            .saved: "Saved",
-            .errorTitle: "NautaConnect",
-            .missingCredentials: "Enter your Nauta username and password in Settings first.",
-            .refreshTimeLeft: "Refresh time left",
-        ],
-        .spanish: [
-            .statusExhausted: "Tiempo de sesión agotado",
-            .statusUnknown: "Sesión guardada · Estado no disponible",
-            .legacySession: "Sesión de una versión anterior",
-            .cliUnavailable: "No se pudo ejecutar el comando de Nauta.",
-            .invalidPassword: "Escribe una contraseña sin saltos de línea.",
-            .showElapsed: "Mostrar el tiempo en la barra de menús",
-            .passwordStored: "Guardada en el Llavero",
-            .forgetPassword: "Eliminar la contraseña guardada",
-            .keychainError: "No se pudo actualizar la contraseña en el Llavero.",
-            .launchError: "No se pudo cambiar el ítem de inicio.",
-            .enableCLI: "Instalar alias seleccionados…",
-            .shellAliasPrompt: "Añade los alias seleccionados a la configuración de zsh.",
-            .shellAliasReady: "Abre una ventana nueva de Terminal para usar los alias seleccionados.",
-            .shellAliasConflict: "Tu configuración de zsh ya define el alias %@.",
-            .shellAliasFailed: "No se pudo actualizar la configuración de zsh.",
-            .cancel: "Cancelar",
-            .accountTab: "Cuenta",
-            .appearanceTab: "Apariencia",
-            .generalTab: "General",
-            .menuBarIcon: "Icono de la barra:",
-            .iconGlobe: "Globo",
-            .iconHome: "Wi-Fi en casa",
-            .iconRouter: "Router",
-            .iconWiFi: "Wi-Fi",
-            .iconAntenna: "Antena",
-            .iconNetwork: "Red",
-            .aboutTab: "Acerca de",
-            .aboutMenu: "Acerca de NautaConnect",
-            .aboutVersion: "Versión %@ (compilación %@)",
-            .aboutLicense: "Licencia MIT",
-            .iconCuba: "Bandera de Cuba",
-            .terminalTab: "Terminal",
-            .terminalIntro: "Usa la CLI incluida con NautaConnect desde zsh. Elige uno o ambos nombres de comando. Los dos comparten la sesión de la app de la barra de menús.",
-            .importSession: "Importar sesión del navegador…",
-            .importAction: "Importar sesión",
-            .importInstructions: "En la pestaña donde Nauta está conectado, elige Ver código fuente de la página y copia todo el código. Indica abajo el usuario de esa sesión.",
-            .importMissingSource: "Copia el código fuente de la página de sesión activa antes de importar.",
-            .retryCount: "Reintentos de conexión:",
-            .retryRange: "Escribe un límite de reintentos entre 0 y 999999.",
-            .retryCountdown: "Intento %d/%d · Próximo en %d s",
-            .cancelRetry: "Cancelar conexión",
-            .cancelingRetry: "Cancelando conexión…",
-            .statusConnected: "Conectado",
-            .statusDisconnected: "Desconectado",
-            .statusNotOnNetwork: "No estás en una red Nauta",
-            .statusWorking: "Procesando…",
-            .connect: "Conectar",
-            .disconnect: "Desconectar",
-            .timeLeft: "Tiempo disponible",
-            .timeLeftUnknown: "Tiempo disponible: —",
-            .sessionTime: "Sesión",
-            .settings: "Ajustes…",
-            .quit: "Salir de NautaConnect",
-            .settingsTitle: "Ajustes de NautaConnect",
-            .usernameLabel: "Usuario:",
-            .usernamePlaceholder: "usuario@nauta.com.cu",
-            .passwordLabel: "Contraseña:",
-            .languageLabel: "Idioma:",
-            .launchAtLogin: "Abrir al iniciar sesión",
-            .save: "Guardar y aplicar",
-            .saved: "Guardado",
-            .errorTitle: "NautaConnect",
-            .missingCredentials: "Primero escribe tu usuario y contraseña de Nauta en Ajustes.",
-            .refreshTimeLeft: "Actualizar tiempo disponible",
-        ],
-    ]
+}
+
+private enum Localizations {
+    struct Catalog: Decodable {
+        let name: String
+        let messages: [String: String]
+    }
+
+    static let catalogs: [String: Catalog] = {
+        let packaged = Bundle.main.url(forResource: "NautaConnect_NautaConnectCore", withExtension: "bundle")
+            .flatMap(Bundle.init(url:))
+        let bundle = packaged ?? .module
+        let urls = bundle.urls(forResourcesWithExtension: "json", subdirectory: "Localizations") ?? []
+
+        var catalogs: [String: Catalog] = [:]
+        for url in urls {
+            guard let data = try? Data(contentsOf: url),
+                  let catalog = try? JSONDecoder().decode(Catalog.self, from: data) else { continue }
+            catalogs[url.deletingPathExtension().lastPathComponent] = catalog
+        }
+        return catalogs
+    }()
 }

@@ -21,68 +21,6 @@ type message string
 
 func (m message) Error() string { return string(m) }
 
-type language int
-
-var messages = map[message][2]string{
-	"flag_alias":       {"Alias for %s", "Alias de %s"},
-	"retry_attempt":    {"Connecting · attempt %d/%d…", "Conectando · intento %d/%d…"},
-	"retry_wait":       {"Attempt %d/%d: portal unavailable. Next attempt in %s (at %s).", "Intento %d/%d: portal no disponible. Próximo intento en %s (a las %s)."},
-	"retry_count_help": {"Retries after a temporary portal failure (0–999999)", "Reintentos por un fallo temporal del portal (0–999999)"},
-	"retry_delay_help": {"Initial retry wait in seconds", "Espera inicial entre reintentos, en segundos"},
-	"retry_max_help":   {"Maximum retry wait in seconds", "Espera máxima entre reintentos, en segundos"},
-	"retry_options":    {"Use 0–999999 retries and positive waits with --retry-delay no greater than --retry-max-delay.", "Usa de 0 a 999999 reintentos y esperas positivas, con --retry-delay menor o igual a --retry-max-delay."},
-	"retry_json_help":  {"Write login progress as JSON lines to standard error", "Escribe el progreso del inicio de sesión como líneas JSON en la salida de errores"},
-	"canceled":         {"Canceled.", "Cancelado."},
-	"temporary":        {"The ETECSA portal is temporarily unavailable.", "El portal de ETECSA no está disponible temporalmente."},
-	"login_uncertain":  {"The portal did not confirm the login. Check the Nauta portal before trying again.", "El portal no confirmó el inicio de sesión. Revisa el portal Nauta antes de volver a intentarlo."},
-	"adopt_help":       {"Import the source of an active Nauta portal page from standard input", "Importa desde la entrada estándar el código fuente de una página de sesión activa"},
-	"adopt_page":       {"Paste the complete source of the active Nauta portal page.", "Pega el código fuente completo de la página de sesión activa de Nauta."},
-	"adopted":          {"Browser session imported.", "Sesión del navegador importada."},
-	"network":          {"Could not reach the ETECSA portal.", "No se pudo contactar al portal de ETECSA."},
-	"response":         {"Unexpected response from the portal.", "Respuesta inesperada del portal."},
-	"login_failed":     {"Login rejected.", "Inicio de sesión rechazado."},
-	"logout_failed":    {"Logout was not confirmed. Session retained.", "El portal no confirmó el cierre. Se conservó la sesión."},
-	"storage":          {"Could not access the local session file.", "No se pudo acceder al archivo local de sesión."},
-	"existing":         {"A saved session already exists. Check status or run logout.", "Ya hay una sesión guardada. Consulta status o ejecuta logout."},
-	"user":             {"Provide a Nauta username with --user or as an argument.", "Indica el usuario Nauta con --user o como argumento."},
-	"password":         {"Nauta password: ", "Contraseña Nauta: "},
-	"password_input":   {"Use a terminal or --password-stdin with a nonempty password.", "Usa una terminal o --password-stdin con una contraseña no vacía."},
-	"started":          {"Session started.", "Sesión iniciada."},
-	"ended":            {"Session closed.", "Sesión cerrada."},
-	"inactive":         {"No saved session.", "No hay una sesión guardada."},
-	"exhausted":        {"The portal reports no time left.", "El portal indica que ya no queda tiempo."},
-	"unknown":          {"unavailable", "no disponible"},
-	"status":           {"Session for %s. Elapsed: %s. Remaining: %s.\n", "Sesión de %s. Transcurrido: %s. Restante: %s.\n"},
-	"command":          {"Provide a command after --.", "Indica un comando después de --."},
-	"timer":            {"Session time must be positive.", "El tiempo de sesión debe ser positivo."},
-	"timeout":          {"Request timeout must be positive.", "El tiempo máximo de solicitud debe ser positivo."},
-	"usage":            {"Usage: nauta [--lang en|es] [--timeout SECONDS] <command> [options]", "Uso: nauta [--lang en|es] [--timeout SEGUNDOS] <comando> [opciones]"},
-	"commands":         {"Commands", "Comandos"},
-	"login_help":       {"Start a session", "Inicia una sesión"},
-	"logout_help":      {"Close the saved session", "Cierra la sesión guardada"},
-	"status_help":      {"Show elapsed and remaining time", "Muestra el tiempo transcurrido y restante"},
-	"run_help":         {"Run a command with a Nauta session", "Ejecuta un comando con una sesión Nauta"},
-	"user_help":        {"Nauta username", "Usuario Nauta"},
-	"stdin_help":       {"Read the password from standard input", "Lee la contraseña de la entrada estándar"},
-	"timer_help":       {"Disconnect after this many seconds", "Desconecta tras estos segundos"},
-	"json_help":        {"Print status as JSON", "Muestra el estado en JSON"},
-}
-
-func (l language) text(key message) string { return messages[key][l] }
-
-func (l language) writeError(err error) {
-	var rejection portalRejection
-	var key message
-	switch {
-	case errors.As(err, &rejection):
-		fmt.Fprintln(os.Stderr, l.text("login_failed"), rejection.detail)
-	case errors.As(err, &key):
-		fmt.Fprintln(os.Stderr, l.text(key))
-	default:
-		fmt.Fprintln(os.Stderr, err)
-	}
-}
-
 type application struct {
 	store  store
 	portal *portal
@@ -257,37 +195,24 @@ func (a application) wait(ctx context.Context, started *session, duration time.D
 	}
 }
 
-func defaultLanguage() string {
-	for _, name := range []string{"LC_ALL", "LC_MESSAGES", "LANG"} {
-		if value := os.Getenv(name); value != "" {
-			if strings.HasPrefix(strings.ToLower(value), "es") {
-				return "es"
-			}
-			break
-		}
-	}
-	return "en"
-}
-
 func run(ctx context.Context, argv []string) (int, language, error) {
 	global := pflag.NewFlagSet("nauta", pflag.ContinueOnError)
 	global.SetInterspersed(false)
-	lang := global.String("lang", defaultLanguage(), "en | es")
-	timeout := global.Uint64("timeout", 10, "seconds")
+	defaultLang := defaultLanguage()
+	choices := strings.Join(availableLanguages, "|")
+	lang := global.String("lang", string(defaultLang), choices)
+	timeout := global.Uint64("timeout", 10, defaultLang.text("timeout_help"))
 	global.Usage = func() {}
 	err := global.Parse(argv)
-	var l language
-	if *lang == "es" {
-		l = 1
-	}
 	if err != nil && !errors.Is(err, pflag.ErrHelp) {
-		return 2, l, err
+		return 2, defaultLang, err
 	}
-	if *lang != "en" && *lang != "es" {
-		return 2, l, fmt.Errorf("--lang: en | es")
+	l := language(*lang)
+	if _, ok := catalogs[l]; !ok {
+		return 2, defaultLang, fmt.Errorf(defaultLang.text("invalid_language"), choices)
 	}
 	if global.NArg() == 0 || errors.Is(err, pflag.ErrHelp) {
-		fmt.Println(l.text("usage"))
+		fmt.Println(fmt.Sprintf(l.text("usage"), choices))
 		fmt.Printf("%s:\n  login, up, connect  %s\n  logout, down    %s\n  status          %s\n  run-connected   %s\n  adopt           %s\n",
 			l.text("commands"), l.text("login_help"), l.text("logout_help"), l.text("status_help"), l.text("run_help"), l.text("adopt_help"))
 		return 0, l, nil
@@ -322,7 +247,7 @@ func run(ctx context.Context, argv []string) (int, language, error) {
 		flags.BoolVar(&asJSON, "json", false, l.text("json_help"))
 	case "logout", "down":
 	default:
-		return 2, l, fmt.Errorf("unknown command: %s", command)
+		return 2, l, fmt.Errorf(l.text("unknown_command"), command)
 	}
 	flags.Usage = func() {
 		fmt.Fprintf(os.Stderr, "%s %s\n", "nauta", command)
@@ -357,7 +282,7 @@ func run(ctx context.Context, argv []string) (int, language, error) {
 	}
 	if command == "status" || command == "logout" || command == "down" {
 		if flags.NArg() != 0 {
-			return 2, l, fmt.Errorf("unexpected arguments: %s", command)
+			return 2, l, fmt.Errorf(l.text("unexpected_args"), command)
 		}
 		if command == "status" {
 			code, err := a.report(ctx, asJSON)

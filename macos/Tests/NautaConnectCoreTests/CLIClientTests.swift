@@ -5,7 +5,7 @@ import XCTest
 final class CLIClientTests: XCTestCase {
     func testUnknownSessionRemainsAvailableForLogout() async throws {
         let client = try makeClient(script: """
-        [ "$*" = '--lang es status --json' ] || exit 2
+        [ "$NAUTA_LANGUAGE" = 'es' ] && [ "$*" = 'status --json' ] || exit 2
         printf '%s\\n' '{"status":"unknown","username":"test","elapsed_seconds":30,"remaining":null}'
         exit 1
         """)
@@ -18,7 +18,7 @@ final class CLIClientTests: XCTestCase {
 
     func testLoginPassesPasswordOnlyThroughStandardInput() async throws {
         let client = try makeClient(script: """
-        [ "$*" = '--lang en login --user=test --password-stdin --retries 3 --progress-json' ] || exit 2
+        [ "$NAUTA_LANGUAGE" = 'en' ] && [ "$*" = 'login --user=test --password-stdin --retries 3 --progress-json' ] || exit 2
         IFS= read -r password
         [ "$password" = 'synthetic value' ] || exit 3
         """)
@@ -54,7 +54,7 @@ final class CLIClientTests: XCTestCase {
 
     func testAdoptPassesPageSourceOnlyThroughStandardInput() async throws {
         let client = try makeClient(script: """
-        [ "$*" = '--lang es adopt --user=test' ] || exit 2
+        [ "$NAUTA_LANGUAGE" = 'es' ] && [ "$*" = 'adopt --user=test' ] || exit 2
         [ "$(cat)" = '<form>synthetic session</form>' ] || exit 3
         """)
         try await client.adopt(pageSource: "<form>synthetic session</form>", username: "test", language: .spanish)
@@ -62,7 +62,7 @@ final class CLIClientTests: XCTestCase {
 
     func testLogoutPropagatesCLIError() async throws {
         let client = try makeClient(script: """
-        [ "$*" = '--lang en logout' ] || exit 2
+        [ "$NAUTA_LANGUAGE" = 'en' ] && [ "$*" = 'logout' ] || exit 2
         printf '%s\\n' 'Logout was not confirmed.' >&2
         exit 1
         """)

@@ -16,6 +16,7 @@ CLI_BINARY="$CLI_BUILD/nauta"
 rm -rf "$APP"
 mkdir -p "$APP/Contents/MacOS" "$APP/Contents/Resources" "$APP/Contents/Helpers"
 
+cp -R ".build/release/NautaConnect_NautaConnectCore.bundle" "$APP/Contents/Resources/"
 cp ".build/release/NautaConnect" "$APP/Contents/MacOS/NautaConnect"
 cp "$CLI_BINARY" "$APP/Contents/Helpers/nauta"
 cp ../LICENSE "$APP/Contents/Resources/LICENSE"

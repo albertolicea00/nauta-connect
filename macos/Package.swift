@@ -5,7 +5,7 @@ let package = Package(
     name: "NautaConnect",
     platforms: [.macOS(.v12)],
     targets: [
-        .target(name: "NautaConnectCore"),
+        .target(name: "NautaConnectCore", resources: [.copy("Localizations")]),
         .executableTarget(
             name: "NautaConnect",
             dependencies: ["NautaConnectCore"]

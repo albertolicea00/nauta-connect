@@ -102,10 +102,19 @@ public struct CLIClient {
                 let output = Pipe()
                 let stdin = Pipe()
                 process.executableURL = executable
-                process.arguments = ["--lang", language.rawValue] + arguments
+                process.arguments = arguments
+                var environment = ProcessInfo.processInfo.environment
+                environment["NAUTA_LANGUAGE"] = language.rawValue
+                process.environment = environment
                 process.standardOutput = output
                 process.standardError = output
                 process.standardInput = stdin
+                let exit = AsyncStream<Int32> { continuation in
+                    process.terminationHandler = { task in
+                        continuation.yield(task.terminationStatus)
+                        continuation.finish()
+                    }
+                }
                 do {
                     try control.start(process)
                 } catch is CancellationError {
@@ -144,8 +153,11 @@ public struct CLIClient {
                 } else {
                     data = reader.readDataToEndOfFile()
                 }
-                process.waitUntilExit()
-                let result = Result(code: process.terminationStatus, output: data)
+                var exitStatus = exit.makeAsyncIterator()
+                guard let code = await exitStatus.next() else {
+                    throw CLIError(message: unavailable)
+                }
+                let result = Result(code: code, output: data)
                 if result.code != 0 && result.message.isEmpty {
                     if control.wasInterrupted { throw CancellationError() }
                     throw CLIError(message: unavailable)

@@ -22,6 +22,23 @@ and raw portal captures out of the repository.
 Use Conventional Commits with an imperative subject of at most 50 characters.
 Keep each commit focused on one logical change and omit attribution trailers.
 
+## Translations
+
+The CLI and macOS discover translations by filename. To add a language,
+copy the relevant English JSON file to a lowercase locale code such as
+`fr.json` or `pt-br.json` and translate its values.
+
+- CLI messages live in [cli/locales/](cli/locales/). Try a new catalog with
+  `nauta --lang fr --help` after rebuilding.
+- macOS messages and the name shown in the language picker live in
+  [NautaConnectCore/Localizations/](macos/Sources/NautaConnectCore/Localizations/).
+  Set `name` to the language's display name and translate `messages`.
+
+Keep message keys, command names, and format placeholders such as `%s`,
+`%@`, and `%d`. Missing translations use English. For a consistent
+experience in the macOS app and its bundled CLI, add the same locale to
+both folders. Rebuild the app to include the new catalog.
+
 ## Pull requests
 
 Fill out the pull request template and run the checks for every affected

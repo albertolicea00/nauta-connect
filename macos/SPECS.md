@@ -112,7 +112,10 @@ TLS certificate validation is never disabled. See [SECURITY.md](../SECURITY.md).
 
 ## 5. Localization
 
-UI is bilingual Spanish/English via the in-code `L10n` table (`NautaConnectCore/L10n.swift`). Default language follows the system (`es*` → Spanish, otherwise English) and can be overridden in Settings. Adding a string = adding a `Key` case + both translations; missing translations are a compile-time non-option since the table is exhaustive per language.
+The app reads locale catalogs from `NautaConnectCore/Localizations/`. The
+system language is selected by default and can be overridden in Settings.
+Missing messages use English. See [Translations](../CONTRIBUTING.md#translations)
+to add a locale.
 
 ## 6. Build & run
 
