@@ -11,7 +11,7 @@ final class SettingsWindowController: NSWindowController, NSWindowDelegate, NSTa
     private var tabs = NSTabView()
     private weak var applyButton: NSButton?
     private weak var installAliasesButton: NSButton?
-    private weak var terminalExamples: NSTextField?
+    private var terminalExamples: [ShellAlias.Command: NSStackView] = [:]
     private var aliasButtons: [ShellAlias.Command: NSButton] = [:]
     private let icons = MenuBarIcon.allCases.filter(\.isAvailable)
     private let launchAtLoginCheckbox = NSButton(checkboxWithTitle: "", target: nil, action: nil)
@@ -22,7 +22,7 @@ final class SettingsWindowController: NSWindowController, NSWindowDelegate, NSTa
 
     convenience init() {
         let window = NSWindow(
-            contentRect: NSRect(x: 0, y: 0, width: 480, height: 300),
+            contentRect: NSRect(x: 0, y: 0, width: 480, height: 350),
             styleMask: [.titled, .closable],
             backing: .buffered,
             defer: false
@@ -147,9 +147,27 @@ final class SettingsWindowController: NSWindowController, NSWindowDelegate, NSTa
             names.addArrangedSubview(button)
         }
 
-        let examples = NSTextField(labelWithString: "")
-        examples.font = .monospacedSystemFont(ofSize: NSFont.smallSystemFontSize, weight: .regular)
-        terminalExamples = examples
+        let examples = NSStackView()
+        examples.orientation = .horizontal
+        examples.alignment = .top
+        examples.spacing = 24
+        terminalExamples.removeAll()
+        let operations = ["up", "login", "connect", "status", "down", "logout", "run-connected -- …", "--help"]
+        for command in ShellAlias.Command.allCases {
+            let commands = operations.map { "\(command.rawValue) \($0)" } + ["..."]
+            let rows = commands.map { command in
+                let row = NSTextField(labelWithString: command)
+                row.font = .monospacedSystemFont(ofSize: NSFont.smallSystemFontSize, weight: .regular)
+                row.isSelectable = true
+                return row
+            }
+            let column = NSStackView(views: rows)
+            column.orientation = .vertical
+            column.alignment = .leading
+            column.spacing = 2
+            terminalExamples[command] = column
+            examples.addArrangedSubview(column)
+        }
         let install = NSButton(title: L10n.t(.enableCLI), target: self, action: #selector(enableCLI))
         install.bezelStyle = .rounded
         installAliasesButton = install
@@ -178,11 +196,8 @@ final class SettingsWindowController: NSWindowController, NSWindowDelegate, NSTa
     @objc private func updateTerminalExamples() {
         let selected = selectedAliases
         installAliasesButton?.isEnabled = !selected.isEmpty
-        if let name = selected.first?.rawValue {
-            let connectName = selected.last?.rawValue ?? name
-            terminalExamples?.stringValue = "\(name) up\n\(name) login\n\(connectName) connect"
-        } else {
-            terminalExamples?.stringValue = ""
+        for (command, column) in terminalExamples {
+            column.isHidden = !selected.contains(command)
         }
     }
 

@@ -181,6 +181,8 @@ final class StatusItemController: NSObject, NSMenuDelegate {
 
     private func updateButton() {
         let button = statusItem.button
+        let disconnected = !working && !unavailable && status?.status == .inactive && store.session == nil
+        button?.alphaValue = disconnected ? 0.48 : 1
         button?.title = store.showElapsed && !unavailable && status?.status == .active ? " " + (formattedElapsed ?? "") : ""
         button?.toolTip = statusLine
         button?.setAccessibilityLabel("NautaConnect")
