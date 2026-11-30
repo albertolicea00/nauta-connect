@@ -25,6 +25,14 @@ final class CLIClientTests: XCTestCase {
         try await client.login(username: "test", password: "synthetic value", language: .english)
     }
 
+    func testAdoptPassesPageSourceOnlyThroughStandardInput() async throws {
+        let client = try makeClient(script: """
+        [ "$*" = '--lang es adopt --user=test' ] || exit 2
+        [ "$(cat)" = '<form>synthetic session</form>' ] || exit 3
+        """)
+        try await client.adopt(pageSource: "<form>synthetic session</form>", username: "test", language: .spanish)
+    }
+
     func testLogoutPropagatesCLIError() async throws {
         let client = try makeClient(script: """
         [ "$*" = '--lang en logout' ] || exit 2

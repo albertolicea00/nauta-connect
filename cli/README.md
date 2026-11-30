@@ -51,6 +51,20 @@ be verified returns `unknown` in JSON and exits with status 1. A failed logout
 keeps the session data available for retry. Portal requests use validated HTTPS
 and a configurable timeout. The full flow requires an ETECSA Nauta network.
 
+## Import a session opened in a browser
+
+On the Nauta page shown after login, open **View Page Source** and copy the
+complete source. On macOS, pass it directly to the CLI:
+
+```sh
+pbpaste | nauta adopt --user usuario@nauta.com.cu
+```
+
+The source contains live session tokens. Keep it local and use the username
+that opened the session. The CLI verifies that ETECSA reports remaining time
+before saving it. After import, `nauta status`, `nauta down` and the macOS menu
+can manage it. The original login time is unavailable for imported sessions.
+
 ## Development
 
 Run the tests with `cd cli && go test ./...`. They use

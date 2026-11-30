@@ -38,8 +38,9 @@ final class StatusItemController: NSObject, NSMenuDelegate {
         menu.addItem(disabled(statusLine))
         if let status, status.status != .inactive {
             if let user = status.username { menu.addItem(disabled(user)) }
-            let elapsed = formattedElapsed ?? "—"
-            menu.addItem(disabled("\(L10n.t(.sessionTime)): \(elapsed)"))
+            if let elapsed = formattedElapsed {
+                menu.addItem(disabled("\(L10n.t(.sessionTime)): \(elapsed)"))
+            }
             menu.addItem(disabled("\(L10n.t(.timeLeft)): \(status.remaining ?? "—")"))
             menu.addItem(item(.refreshTimeLeft, #selector(refreshAction)))
         }
@@ -52,6 +53,7 @@ final class StatusItemController: NSObject, NSMenuDelegate {
             menu.addItem(item(.disconnect, #selector(disconnectAction)))
         } else {
             menu.addItem(item(.connect, #selector(connectAction)))
+            menu.addItem(item(.importSession, #selector(importBrowserSession)))
         }
         menu.addItem(.separator())
         menu.addItem(item(.settings, #selector(openSettings), key: ","))
@@ -93,6 +95,32 @@ final class StatusItemController: NSObject, NSMenuDelegate {
         }
         perform {
             try await self.client.login(username: username, password: password, language: L10n.language)
+        }
+    }
+
+    @objc private func importBrowserSession() {
+        guard !working, !refreshing, status?.status == .inactive, store.session == nil else { return }
+        let alert = NSAlert()
+        alert.messageText = L10n.t(.importSession)
+        alert.informativeText = L10n.t(.importInstructions)
+        alert.addButton(withTitle: L10n.t(.importAction))
+        alert.addButton(withTitle: L10n.t(.cancel))
+
+        let username = NSTextField(frame: NSRect(x: 0, y: 0, width: 260, height: 24))
+        username.stringValue = store.username
+        username.placeholderString = L10n.t(.usernamePlaceholder)
+        username.setAccessibilityLabel(L10n.t(.usernameLabel))
+        alert.accessoryView = username
+        alert.window.initialFirstResponder = username
+        NSApp.activate(ignoringOtherApps: true)
+        guard alert.runModal() == .alertFirstButtonReturn else { return }
+        guard let source = NSPasteboard.general.string(forType: .string), !source.isEmpty else {
+            showError(L10n.t(.importMissingSource))
+            return
+        }
+        let account = username.stringValue
+        perform {
+            try await self.client.adopt(pageSource: source, username: account, language: L10n.language)
         }
     }
 
@@ -183,7 +211,8 @@ final class StatusItemController: NSObject, NSMenuDelegate {
         let button = statusItem.button
         let disconnected = !working && !unavailable && status?.status == .inactive && store.session == nil
         button?.alphaValue = disconnected ? 0.48 : 1
-        button?.title = store.showElapsed && !unavailable && status?.status == .active ? " " + (formattedElapsed ?? "") : ""
+        let showTimer = store.showElapsed && !unavailable && status?.status == .active
+        button?.title = showTimer ? formattedElapsed.map { " " + $0 } ?? "" : ""
         button?.toolTip = statusLine
         button?.setAccessibilityLabel("NautaConnect")
         button?.setAccessibilityValue(statusLine)

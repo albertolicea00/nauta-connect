@@ -46,6 +46,12 @@ public struct CLIClient {
         guard result.code == 0 else { throw CLIError(message: result.message) }
     }
 
+    public func adopt(pageSource: String, username: String, language: Language) async throws {
+        let result = try await run(["adopt", "--user=\(username)"], language: language,
+                                   input: Data(pageSource.utf8))
+        guard result.code == 0 else { throw CLIError(message: result.message) }
+    }
+
     public func logout(language: Language) async throws {
         let result = try await run(["logout"], language: language)
         guard result.code == 0 else { throw CLIError(message: result.message) }

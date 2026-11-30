@@ -56,6 +56,10 @@ public enum L10n {
         case iconCuba
         case terminalTab
         case terminalIntro
+        case importSession
+        case importAction
+        case importInstructions
+        case importMissingSource
         case statusConnected
         case statusDisconnected
         case statusNotOnNetwork
@@ -119,6 +123,10 @@ public enum L10n {
             .iconCuba: "Cuban flag",
             .terminalTab: "Terminal",
             .terminalIntro: "Use the CLI included with NautaConnect from zsh. Choose either command name or both. They share the same session as the menu bar app.",
+            .importSession: "Import Browser Session…",
+            .importAction: "Import Session",
+            .importInstructions: "In the browser tab where Nauta is connected, choose View Page Source and copy all of the source. Enter the username for that session below.",
+            .importMissingSource: "Copy the source of the active Nauta page before importing.",
             .statusConnected: "Connected",
             .statusDisconnected: "Disconnected",
             .statusNotOnNetwork: "Not on a Nauta network",
@@ -176,6 +184,10 @@ public enum L10n {
             .iconCuba: "Bandera de Cuba",
             .terminalTab: "Terminal",
             .terminalIntro: "Usa la CLI incluida con NautaConnect desde zsh. Elige uno o ambos nombres de comando. Los dos comparten la sesión de la app de la barra de menús.",
+            .importSession: "Importar sesión del navegador…",
+            .importAction: "Importar sesión",
+            .importInstructions: "En la pestaña donde Nauta está conectado, elige Ver código fuente de la página y copia todo el código. Indica abajo el usuario de esa sesión.",
+            .importMissingSource: "Copia el código fuente de la página de sesión activa antes de importar.",
             .statusConnected: "Conectado",
             .statusDisconnected: "Desconectado",
             .statusNotOnNetwork: "No estás en una red Nauta",

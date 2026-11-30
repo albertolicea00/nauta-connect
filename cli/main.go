@@ -24,6 +24,9 @@ func (m message) Error() string { return string(m) }
 type language int
 
 var messages = map[message][2]string{
+	"adopt_help":     {"Import the source of an active Nauta portal page from standard input", "Importa desde la entrada estándar el código fuente de una página de sesión activa"},
+	"adopt_page":     {"Paste the complete source of the active Nauta portal page.", "Pega el código fuente completo de la página de sesión activa de Nauta."},
+	"adopted":        {"Browser session imported.", "Sesión del navegador importada."},
 	"network":        {"Could not reach the ETECSA portal.", "No se pudo contactar al portal de ETECSA."},
 	"response":       {"Unexpected response from the portal.", "Respuesta inesperada del portal."},
 	"login_failed":   {"Login rejected.", "Inicio de sesión rechazado."},
@@ -172,7 +175,10 @@ func (a application) report(ctx context.Context, asJSON bool) (int, error) {
 			return nil
 		}
 		elapsed := int64(max(0, time.Since(current.Started).Seconds()))
-		out.Username, out.Elapsed = &current.Username, &elapsed
+		out.Username = &current.Username
+		if !current.Imported {
+			out.Elapsed = &elapsed
+		}
 		left, err := a.portal.remaining(ctx, *current)
 		if err != nil {
 			out.State = "unknown"
@@ -191,15 +197,18 @@ func (a application) report(ctx context.Context, asJSON bool) (int, error) {
 		if err := json.NewEncoder(os.Stdout).Encode(out); err != nil {
 			return 1, err
 		}
-	} else if out.Elapsed == nil || out.State == "exhausted" {
+	} else if out.Username == nil || out.State == "exhausted" {
 		fmt.Println(a.lang.text(message(out.State)))
 	} else {
 		left := a.lang.text("unknown")
 		if out.Remaining != nil {
 			left = *out.Remaining
 		}
-		elapsed := *out.Elapsed
-		formatted := fmt.Sprintf("%02d:%02d:%02d", elapsed/3600, elapsed/60%60, elapsed%60)
+		formatted := a.lang.text("unknown")
+		if out.Elapsed != nil {
+			elapsed := *out.Elapsed
+			formatted = fmt.Sprintf("%02d:%02d:%02d", elapsed/3600, elapsed/60%60, elapsed%60)
+		}
 		fmt.Printf(a.lang.text("status"), *out.Username, formatted, left)
 	}
 	if out.State == "unknown" {
@@ -266,8 +275,8 @@ func run(ctx context.Context, argv []string) (int, language, error) {
 	}
 	if global.NArg() == 0 || errors.Is(err, pflag.ErrHelp) {
 		fmt.Println(l.text("usage"))
-		fmt.Printf("%s:\n  login, up, connect  %s\n  logout, down    %s\n  status          %s\n  run-connected   %s\n",
-			l.text("commands"), l.text("login_help"), l.text("logout_help"), l.text("status_help"), l.text("run_help"))
+		fmt.Printf("%s:\n  login, up, connect  %s\n  logout, down    %s\n  status          %s\n  run-connected   %s\n  adopt           %s\n",
+			l.text("commands"), l.text("login_help"), l.text("logout_help"), l.text("status_help"), l.text("run_help"), l.text("adopt_help"))
 		return 0, l, nil
 	}
 	const maxSeconds = uint64((1<<63 - 1) / int64(time.Second))
@@ -286,6 +295,8 @@ func run(ctx context.Context, argv []string) (int, language, error) {
 		if command != "run-connected" {
 			flags.Uint64VarP(&seconds, "session-time", "t", 0, l.text("timer_help"))
 		}
+	case "adopt":
+		flags.StringVarP(&user, "user", "u", "", l.text("user_help"))
 	case "status":
 		flags.BoolVar(&asJSON, "json", false, l.text("json_help"))
 	case "logout", "down":
@@ -294,6 +305,9 @@ func run(ctx context.Context, argv []string) (int, language, error) {
 	}
 	flags.Usage = func() {
 		fmt.Fprintf(os.Stderr, "%s %s\n", "nauta", command)
+		if command == "adopt" {
+			fmt.Fprintln(os.Stderr, l.text("adopt_help"))
+		}
 		flags.PrintDefaults()
 	}
 	if err := flags.Parse(global.Args()[1:]); err != nil {
@@ -310,6 +324,16 @@ func run(ctx context.Context, argv []string) (int, language, error) {
 		return 1, l, message("storage")
 	}
 	a := application{store{path}, newPortal(time.Duration(*timeout) * time.Second), l}
+	if command == "adopt" {
+		if flags.NArg() != 0 || strings.TrimSpace(user) == "" {
+			return 2, l, message("user")
+		}
+		if err := a.adopt(ctx, os.Stdin, user); err != nil {
+			return 1, l, err
+		}
+		fmt.Println(l.text("adopted"))
+		return 0, l, nil
+	}
 	if command == "status" || command == "logout" || command == "down" {
 		if flags.NArg() != 0 {
 			return 2, l, fmt.Errorf("unexpected arguments: %s", command)

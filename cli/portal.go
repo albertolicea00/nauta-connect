@@ -31,6 +31,7 @@ type session struct {
 	IP       string    `json:"ip"`
 	Token    string    `json:"token"`
 	Started  time.Time `json:"started"`
+	Imported bool      `json:"imported,omitempty"`
 }
 
 type portal struct {
@@ -135,7 +136,7 @@ func (p *portal) login(ctx context.Context, username, password string) (*session
 		return nil, err
 	}
 	if token := tokenPattern.FindStringSubmatch(body); token != nil {
-		return &session{username, csrf, ip, token[1], time.Now()}, nil
+		return &session{Username: username, CSRF: csrf, IP: ip, Token: token[1], Started: time.Now()}, nil
 	}
 	if alert := alertPattern.FindStringSubmatch(body); alert != nil {
 		detail := strings.Map(func(r rune) rune {
