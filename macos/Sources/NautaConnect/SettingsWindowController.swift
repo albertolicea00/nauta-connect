@@ -152,7 +152,7 @@ final class SettingsWindowController: NSWindowController, NSWindowDelegate, NSTa
         examples.alignment = .top
         examples.spacing = 24
         terminalExamples.removeAll()
-        let operations = ["up", "login", "connect", "status", "down", "logout", "run-connected -- …", "--help"]
+        let operations = ["--help", "up", "login", "connect", "status", "down", "logout"]
         for command in ShellAlias.Command.allCases {
             let commands = operations.map { "\(command.rawValue) \($0)" } + ["..."]
             let rows = commands.map { command in
