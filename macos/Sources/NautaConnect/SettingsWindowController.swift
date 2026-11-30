@@ -2,11 +2,14 @@ import AppKit
 import NautaConnectCore
 import ServiceManagement
 
-/// Credentials + language + launch-at-login. Programmatic AppKit, no nibs.
+/// Native preferences for the account, menu bar appearance, and app behavior.
 final class SettingsWindowController: NSWindowController, NSWindowDelegate {
     private let usernameField = NSTextField()
     private let passwordField = NSSecureTextField()
     private let languagePopup = NSPopUpButton()
+    private let iconPopup = NSPopUpButton()
+    private let tabs = NSTabView()
+    private let icons = MenuBarIcon.allCases.filter(\.isAvailable)
     private let launchAtLoginCheckbox = NSButton(checkboxWithTitle: "", target: nil, action: nil)
     private let showElapsedCheckbox = NSButton(checkboxWithTitle: "", target: nil, action: nil)
     private let forgetCheckbox = NSButton(checkboxWithTitle: "", target: nil, action: nil)
@@ -15,7 +18,7 @@ final class SettingsWindowController: NSWindowController, NSWindowDelegate {
 
     convenience init() {
         let window = NSWindow(
-            contentRect: NSRect(x: 0, y: 0, width: 430, height: 310),
+            contentRect: NSRect(x: 0, y: 0, width: 460, height: 245),
             styleMask: [.titled, .closable],
             backing: .buffered,
             defer: false
@@ -45,10 +48,6 @@ final class SettingsWindowController: NSWindowController, NSWindowDelegate {
         languagePopup.addItems(withTitles: Language.allCases.map(\.displayName))
 
         launchAtLoginCheckbox.title = L10n.t(.launchAtLogin)
-        // SMAppService needs macOS 13+; hide the option on older systems.
-        if #unavailable(macOS 13.0) {
-            launchAtLoginCheckbox.isHidden = true
-        }
 
         let saveButton = NSButton(title: L10n.t(.save), target: self, action: #selector(save))
         saveButton.bezelStyle = .rounded
@@ -57,30 +56,63 @@ final class SettingsWindowController: NSWindowController, NSWindowDelegate {
         let cliButton = NSButton(title: L10n.t(.enableCLI), target: self, action: #selector(enableCLI))
         cliButton.bezelStyle = .rounded
 
-        let grid = NSGridView(views: [
+        iconPopup.setAccessibilityLabel(L10n.t(.menuBarIcon))
+        for icon in icons {
+            iconPopup.addItem(withTitle: icon.label)
+            iconPopup.lastItem?.image = icon.image()
+        }
+
+        addTab(.accountTab, rows: [
             [usernameLabel, usernameField],
             [passwordLabel, passwordField],
             [NSGridCell.emptyContentView, forgetCheckbox],
-            [languageLabel, languagePopup],
-            [NSGridCell.emptyContentView, showElapsedCheckbox],
-            [NSGridCell.emptyContentView, launchAtLoginCheckbox],
-            [NSGridCell.emptyContentView, cliButton],
-            [NSGridCell.emptyContentView, saveButton],
         ])
+        addTab(.appearanceTab, rows: [
+            [label(L10n.t(.menuBarIcon)), iconPopup],
+            [NSGridCell.emptyContentView, showElapsedCheckbox],
+        ])
+        var general: [[NSView]] = [[languageLabel, languagePopup]]
+        if #available(macOS 13.0, *) {
+            general.append([NSGridCell.emptyContentView, launchAtLoginCheckbox])
+        }
+        general.append([NSGridCell.emptyContentView, cliButton])
+        addTab(.generalTab, rows: general)
+
+        guard let content = window.contentView else { return }
+        tabs.translatesAutoresizingMaskIntoConstraints = false
+        saveButton.translatesAutoresizingMaskIntoConstraints = false
+        content.addSubview(tabs)
+        content.addSubview(saveButton)
+        NSLayoutConstraint.activate([
+            tabs.topAnchor.constraint(equalTo: content.topAnchor, constant: 12),
+            tabs.leadingAnchor.constraint(equalTo: content.leadingAnchor, constant: 16),
+            tabs.trailingAnchor.constraint(equalTo: content.trailingAnchor, constant: -16),
+            tabs.bottomAnchor.constraint(equalTo: saveButton.topAnchor, constant: -12),
+            saveButton.trailingAnchor.constraint(equalTo: tabs.trailingAnchor),
+            saveButton.bottomAnchor.constraint(equalTo: content.bottomAnchor, constant: -14),
+            usernameField.widthAnchor.constraint(greaterThanOrEqualToConstant: 220),
+        ])
+    }
+
+    private func addTab(_ key: L10n.Key, rows: [[NSView]]) {
+        let tab = NSTabViewItem(identifier: key.rawValue)
+        tab.label = L10n.t(key)
+        let page = NSView()
+        tab.view = page
+
+        let grid = NSGridView(views: rows)
         grid.rowSpacing = 10
         grid.columnSpacing = 8
         grid.column(at: 0).xPlacement = .trailing
         grid.translatesAutoresizingMaskIntoConstraints = false
-
-        let content = window.contentView!
-        content.addSubview(grid)
+        page.addSubview(grid)
         NSLayoutConstraint.activate([
-            grid.topAnchor.constraint(equalTo: content.topAnchor, constant: 20),
-            grid.leadingAnchor.constraint(equalTo: content.leadingAnchor, constant: 20),
-            grid.trailingAnchor.constraint(equalTo: content.trailingAnchor, constant: -20),
-            grid.bottomAnchor.constraint(lessThanOrEqualTo: content.bottomAnchor, constant: -20),
-            usernameField.widthAnchor.constraint(greaterThanOrEqualToConstant: 220),
+            grid.topAnchor.constraint(equalTo: page.topAnchor, constant: 20),
+            grid.leadingAnchor.constraint(equalTo: page.leadingAnchor, constant: 18),
+            grid.trailingAnchor.constraint(lessThanOrEqualTo: page.trailingAnchor, constant: -18),
+            grid.bottomAnchor.constraint(lessThanOrEqualTo: page.bottomAnchor, constant: -12),
         ])
+        tabs.addTabViewItem(tab)
     }
 
     private func label(_ text: String) -> NSTextField {
@@ -98,6 +130,7 @@ final class SettingsWindowController: NSWindowController, NSWindowDelegate {
             forgetCheckbox.isEnabled = false
         }
         showElapsedCheckbox.state = store.showElapsed ? .on : .off
+        iconPopup.selectItem(at: icons.firstIndex { $0.rawValue == store.menuBarIcon } ?? 0)
         languagePopup.selectItem(at: Language.allCases.firstIndex(of: store.language) ?? 0)
         if #available(macOS 13.0, *) {
             let status = SMAppService.mainApp.status
@@ -120,6 +153,7 @@ final class SettingsWindowController: NSWindowController, NSWindowDelegate {
         }
         if !password.isEmpty {
             guard !username.isEmpty else {
+                tabs.selectTabViewItem(withIdentifier: L10n.Key.accountTab.rawValue)
                 window?.makeFirstResponder(usernameField)
                 return
             }
@@ -131,6 +165,7 @@ final class SettingsWindowController: NSWindowController, NSWindowDelegate {
 
         store.username = username
         store.showElapsed = showElapsedCheckbox.state == .on
+        store.menuBarIcon = icons[iconPopup.indexOfSelectedItem].rawValue
         let language = Language.allCases[languagePopup.indexOfSelectedItem]
         store.language = language
         L10n.language = language

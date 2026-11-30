@@ -17,7 +17,7 @@ final class StatusItemController: NSObject, NSMenuDelegate {
 
     override init() {
         super.init()
-        statusItem.button?.image = MenuBarIcon.image()
+        updateIcon()
         statusItem.button?.imagePosition = .imageLeading
         let menu = NSMenu()
         menu.delegate = self
@@ -149,7 +149,10 @@ final class StatusItemController: NSObject, NSMenuDelegate {
             existing.window?.makeKeyAndOrderFront(nil)
         } else {
             let controller = SettingsWindowController()
-            controller.onSave = { [weak self] in self?.updateButton() }
+            controller.onSave = { [weak self] in
+                self?.updateIcon()
+                self?.updateButton()
+            }
             settingsController = controller
             controller.showWindow(nil)
             controller.window?.makeKeyAndOrderFront(nil)
@@ -163,6 +166,10 @@ final class StatusItemController: NSObject, NSMenuDelegate {
         guard let status, let elapsed = status.elapsedSeconds else { return nil }
         let total = elapsed + (status.status == .active ? max(0, Int(Date().timeIntervalSince(sampledAt))) : 0)
         return String(format: "%d:%02d:%02d", total / 3600, (total % 3600) / 60, total % 60)
+    }
+
+    private func updateIcon() {
+        statusItem.button?.image = (MenuBarIcon(rawValue: store.menuBarIcon) ?? .nauta).image()
     }
 
     private func updateButton() {

@@ -39,6 +39,16 @@ public enum L10n {
         case shellAliasConflict
         case shellAliasFailed
         case cancel
+        case accountTab
+        case appearanceTab
+        case generalTab
+        case menuBarIcon
+        case iconGlobe
+        case iconHome
+        case iconRouter
+        case iconWiFi
+        case iconAntenna
+        case iconNetwork
         case statusConnected
         case statusDisconnected
         case statusNotOnNetwork
@@ -85,6 +95,16 @@ public enum L10n {
             .shellAliasConflict: "Your zsh configuration already defines a nauta alias.",
             .shellAliasFailed: "Could not update the zsh configuration.",
             .cancel: "Cancel",
+            .accountTab: "Account",
+            .appearanceTab: "Appearance",
+            .generalTab: "General",
+            .menuBarIcon: "Menu bar icon:",
+            .iconGlobe: "Globe",
+            .iconHome: "Home Wi-Fi",
+            .iconRouter: "Router",
+            .iconWiFi: "Wi-Fi",
+            .iconAntenna: "Antenna",
+            .iconNetwork: "Network",
             .statusConnected: "Connected",
             .statusDisconnected: "Disconnected",
             .statusNotOnNetwork: "Not on a Nauta network",
@@ -125,6 +145,16 @@ public enum L10n {
             .shellAliasConflict: "Tu configuración de zsh ya define un alias nauta.",
             .shellAliasFailed: "No se pudo actualizar la configuración de zsh.",
             .cancel: "Cancelar",
+            .accountTab: "Cuenta",
+            .appearanceTab: "Apariencia",
+            .generalTab: "General",
+            .menuBarIcon: "Icono de la barra:",
+            .iconGlobe: "Globo",
+            .iconHome: "Wi-Fi en casa",
+            .iconRouter: "Router",
+            .iconWiFi: "Wi-Fi",
+            .iconAntenna: "Antena",
+            .iconNetwork: "Red",
             .statusConnected: "Conectado",
             .statusDisconnected: "Desconectado",
             .statusNotOnNetwork: "No estás en una red Nauta",

@@ -35,7 +35,7 @@ If you use the internet in Cuba, you know the ritual: open the ETECSA captive po
 2. Drop it into `/Applications`.
 3. Click the ⤳ icon in your menu bar, open **Settings…**, enter your `usuario@nauta.com.cu` credentials, done.
 
-Settings can also remove the stored password, change the language, and enable launch at login on macOS 13 or later. The app and the Go CLI share one session, so you can connect from the menu and disconnect from a terminal.
+In Settings, use **Account** to manage the stored password, **Appearance** to choose the menu bar icon and timer visibility, and **General** to change the language or enable launch at login on macOS 13 or later. The app and the Go CLI share one session, so you can connect from the menu and disconnect from a terminal.
 
 To use the bundled CLI from Terminal, choose **Enable nauta Command…** in
 Settings. After confirming the change to your zsh configuration, open a new

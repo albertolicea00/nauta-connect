@@ -1,9 +1,44 @@
 import AppKit
+import NautaConnectCore
 
 /// Draws the NautaConnect glyph (the curved "N" from assets/icon.svg) as a
 /// template image so it adapts to light/dark menu bars automatically.
-enum MenuBarIcon {
-    static func image(size: CGFloat = 18) -> NSImage {
+enum MenuBarIcon: String, CaseIterable {
+    case nauta
+    case globe
+    case home = "house.badge.wifi.fill"
+    case router = "wifi.router.fill"
+    case wifi
+    case antenna = "antenna.radiowaves.left.and.right"
+    case network
+
+    var label: String {
+        switch self {
+        case .nauta: return "NautaConnect"
+        case .globe: return L10n.t(.iconGlobe)
+        case .home: return L10n.t(.iconHome)
+        case .router: return L10n.t(.iconRouter)
+        case .wifi: return L10n.t(.iconWiFi)
+        case .antenna: return L10n.t(.iconAntenna)
+        case .network: return L10n.t(.iconNetwork)
+        }
+    }
+
+    var isAvailable: Bool {
+        self == .nauta || NSImage(systemSymbolName: rawValue, accessibilityDescription: nil) != nil
+    }
+
+    func image(size: CGFloat = 18) -> NSImage {
+        if self != .nauta,
+           let symbol = NSImage(systemSymbolName: rawValue, accessibilityDescription: label)?
+            .withSymbolConfiguration(.init(pointSize: size - 3, weight: .regular)) {
+            symbol.isTemplate = true
+            return symbol
+        }
+        return Self.nautaImage(size: size)
+    }
+
+    private static func nautaImage(size: CGFloat) -> NSImage {
         let image = NSImage(size: NSSize(width: size, height: size), flipped: true) { rect in
             // Original SVG path: M20 80 L20 20 C50 20 50 80 80 80 L80 20 (viewBox 100).
             let s = rect.width / 100

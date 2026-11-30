@@ -10,6 +10,7 @@ public final class SessionStore {
         static let username = "username"
         static let language = "language"
         static let showElapsed = "showElapsed"
+        static let menuBarIcon = "menuBarIcon"
     }
 
     public init(defaults: UserDefaults = .standard) {
@@ -37,6 +38,11 @@ public final class SessionStore {
     public var username: String {
         get { defaults.string(forKey: Keys.username) ?? "" }
         set { defaults.set(newValue, forKey: Keys.username) }
+    }
+
+    public var menuBarIcon: String {
+        get { defaults.string(forKey: Keys.menuBarIcon) ?? "" }
+        set { defaults.set(newValue, forKey: Keys.menuBarIcon) }
     }
 
     public var showElapsed: Bool {
