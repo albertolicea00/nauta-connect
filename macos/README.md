@@ -37,6 +37,11 @@ If you use the internet in Cuba, you know the ritual: open the ETECSA captive po
 
 Settings can also remove the stored password, change the language, and enable launch at login on macOS 13 or later. The app and the Go CLI share one session, so you can connect from the menu and disconnect from a terminal.
 
+To use the bundled CLI from Terminal, choose **Enable nauta Command…** in
+Settings. After confirming the change to your zsh configuration, open a new
+Terminal window and run `nauta up`. The alias points to the current location of
+the app, so place the app in its final folder before enabling it.
+
 To build locally, install Swift and Go, then run from the repository root:
 
 ```sh

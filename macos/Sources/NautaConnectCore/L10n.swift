@@ -33,6 +33,12 @@ public enum L10n {
         case forgetPassword
         case keychainError
         case launchError
+        case enableCLI
+        case shellAliasPrompt
+        case shellAliasReady
+        case shellAliasConflict
+        case shellAliasFailed
+        case cancel
         case statusConnected
         case statusDisconnected
         case statusNotOnNetwork
@@ -73,6 +79,12 @@ public enum L10n {
             .forgetPassword: "Remove saved password",
             .keychainError: "Could not update the password in Keychain.",
             .launchError: "Could not change the login item.",
+            .enableCLI: "Enable nauta Command…",
+            .shellAliasPrompt: "Add an alias to your zsh configuration so you can run nauta up in Terminal.",
+            .shellAliasReady: "Open a new Terminal window and run nauta up.",
+            .shellAliasConflict: "Your zsh configuration already defines a nauta alias.",
+            .shellAliasFailed: "Could not update the zsh configuration.",
+            .cancel: "Cancel",
             .statusConnected: "Connected",
             .statusDisconnected: "Disconnected",
             .statusNotOnNetwork: "Not on a Nauta network",
@@ -107,6 +119,12 @@ public enum L10n {
             .forgetPassword: "Eliminar la contraseña guardada",
             .keychainError: "No se pudo actualizar la contraseña en el Llavero.",
             .launchError: "No se pudo cambiar el ítem de inicio.",
+            .enableCLI: "Activar comando nauta…",
+            .shellAliasPrompt: "Añade un alias a la configuración de zsh para usar nauta up en Terminal.",
+            .shellAliasReady: "Abre una ventana nueva de Terminal y ejecuta nauta up.",
+            .shellAliasConflict: "Tu configuración de zsh ya define un alias nauta.",
+            .shellAliasFailed: "No se pudo actualizar la configuración de zsh.",
+            .cancel: "Cancelar",
             .statusConnected: "Conectado",
             .statusDisconnected: "Desconectado",
             .statusNotOnNetwork: "No estás en una red Nauta",

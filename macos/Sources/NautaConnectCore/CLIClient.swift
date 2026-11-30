@@ -20,7 +20,11 @@ public struct CLIStatus: Decodable {
 public struct CLIClient {
     private let executable: URL
 
-    public init(executable: URL = Bundle.main.bundleURL.appendingPathComponent("Contents/Helpers/nauta")) {
+    public static var bundledExecutable: URL {
+        Bundle.main.bundleURL.appendingPathComponent("Contents/Helpers/nauta")
+    }
+
+    public init(executable: URL = CLIClient.bundledExecutable) {
         self.executable = executable
     }
 

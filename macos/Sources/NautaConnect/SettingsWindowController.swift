@@ -15,7 +15,7 @@ final class SettingsWindowController: NSWindowController, NSWindowDelegate {
 
     convenience init() {
         let window = NSWindow(
-            contentRect: NSRect(x: 0, y: 0, width: 430, height: 275),
+            contentRect: NSRect(x: 0, y: 0, width: 430, height: 310),
             styleMask: [.titled, .closable],
             backing: .buffered,
             defer: false
@@ -54,6 +54,9 @@ final class SettingsWindowController: NSWindowController, NSWindowDelegate {
         saveButton.bezelStyle = .rounded
         saveButton.keyEquivalent = "\r"
 
+        let cliButton = NSButton(title: L10n.t(.enableCLI), target: self, action: #selector(enableCLI))
+        cliButton.bezelStyle = .rounded
+
         let grid = NSGridView(views: [
             [usernameLabel, usernameField],
             [passwordLabel, passwordField],
@@ -61,6 +64,7 @@ final class SettingsWindowController: NSWindowController, NSWindowDelegate {
             [languageLabel, languagePopup],
             [NSGridCell.emptyContentView, showElapsedCheckbox],
             [NSGridCell.emptyContentView, launchAtLoginCheckbox],
+            [NSGridCell.emptyContentView, cliButton],
             [NSGridCell.emptyContentView, saveButton],
         ])
         grid.rowSpacing = 10
@@ -149,6 +153,34 @@ final class SettingsWindowController: NSWindowController, NSWindowDelegate {
 
         // Language may have changed; rebuild the window next time it opens.
         close()
+    }
+
+    @objc private func enableCLI() {
+        guard let window else { return }
+        let files = FileManager.default
+        let configuration = (ProcessInfo.processInfo.environment["ZDOTDIR"]
+            .flatMap { $0.isEmpty ? nil : URL(fileURLWithPath: $0, isDirectory: true) }
+            ?? files.homeDirectoryForCurrentUser).appendingPathComponent(".zshrc")
+        let prompt = NSAlert()
+        prompt.messageText = L10n.t(.enableCLI)
+        prompt.informativeText = L10n.t(.shellAliasPrompt) + "\n\n" + configuration.path
+        prompt.addButton(withTitle: L10n.t(.enableCLI))
+        prompt.addButton(withTitle: L10n.t(.cancel))
+        prompt.beginSheetModal(for: window) { [weak self] response in
+            guard response == .alertFirstButtonReturn, let self else { return }
+            do {
+                try ShellAlias.install(executable: CLIClient.bundledExecutable, configuration: configuration)
+                let result = NSAlert()
+                result.messageText = L10n.t(.shellAliasReady)
+                result.beginSheetModal(for: window)
+            } catch ShellAlias.InstallError.existingAlias {
+                showError(.shellAliasConflict)
+            } catch ShellAlias.InstallError.cliMissing {
+                showError(.cliUnavailable)
+            } catch {
+                showError(.shellAliasFailed)
+            }
+        }
     }
 
     private func showError(_ key: L10n.Key) {
