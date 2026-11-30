@@ -75,6 +75,10 @@ func (a application) connect(ctx context.Context, username string, stdin, reuse 
 	if password == "" {
 		return nil, message("password_input")
 	}
+	return a.connectWithCredentials(ctx, username, password, policy)
+}
+
+func (a application) connectWithCredentials(ctx context.Context, username, password string, policy retryPolicy) (*session, error) {
 	return loginWithRetry(ctx, policy, func() (*session, error) {
 		var started *session
 		err := a.store.withLock(ctx, func(current *session) error {
@@ -119,7 +123,7 @@ type status struct {
 	Remaining *string `json:"remaining"`
 }
 
-func (a application) report(ctx context.Context, asJSON bool) (int, error) {
+func (a application) sessionStatus(ctx context.Context) (status, error) {
 	out := status{State: "inactive"}
 	err := a.store.withLock(ctx, func(current *session) error {
 		if current == nil {
@@ -141,6 +145,11 @@ func (a application) report(ctx context.Context, asJSON bool) (int, error) {
 		}
 		return nil
 	})
+	return out, err
+}
+
+func (a application) report(ctx context.Context, asJSON bool) (int, error) {
+	out, err := a.sessionStatus(ctx)
 	if err != nil {
 		return 1, err
 	}
@@ -157,8 +166,7 @@ func (a application) report(ctx context.Context, asJSON bool) (int, error) {
 		}
 		formatted := a.lang.text("unknown")
 		if out.Elapsed != nil {
-			elapsed := *out.Elapsed
-			formatted = fmt.Sprintf("%02d:%02d:%02d", elapsed/3600, elapsed/60%60, elapsed%60)
+			formatted = formatElapsed(*out.Elapsed)
 		}
 		fmt.Printf(a.lang.text("status"), *out.Username, formatted, left)
 	}
@@ -166,6 +174,10 @@ func (a application) report(ctx context.Context, asJSON bool) (int, error) {
 		return 1, nil
 	}
 	return 0, nil
+}
+
+func formatElapsed(elapsed int64) string {
+	return fmt.Sprintf("%02d:%02d:%02d", elapsed/3600, elapsed/60%60, elapsed%60)
 }
 
 func (a application) wait(ctx context.Context, started *session, duration time.Duration) {
@@ -213,8 +225,8 @@ func run(ctx context.Context, argv []string) (int, language, error) {
 	}
 	if global.NArg() == 0 || errors.Is(err, pflag.ErrHelp) {
 		fmt.Println(fmt.Sprintf(l.text("usage"), choices))
-		fmt.Printf("%s:\n  login, up, connect  %s\n  logout, down    %s\n  status          %s\n  run-connected   %s\n  adopt           %s\n",
-			l.text("commands"), l.text("login_help"), l.text("logout_help"), l.text("status_help"), l.text("run_help"), l.text("adopt_help"))
+		fmt.Printf("%s:\n  login, up, connect  %s\n  logout, down    %s\n  status          %s\n  run-connected   %s\n  adopt           %s\n  tui             %s\n",
+			l.text("commands"), l.text("login_help"), l.text("logout_help"), l.text("status_help"), l.text("run_help"), l.text("adopt_help"), l.text("tui_help"))
 		return 0, l, nil
 	}
 	const maxSeconds = uint64((1<<63 - 1) / int64(time.Second))
@@ -245,7 +257,7 @@ func run(ctx context.Context, argv []string) (int, language, error) {
 		flags.StringVarP(&user, "user", "u", "", l.text("user_help"))
 	case "status":
 		flags.BoolVar(&asJSON, "json", false, l.text("json_help"))
-	case "logout", "down":
+	case "logout", "down", "tui":
 	default:
 		return 2, l, fmt.Errorf(l.text("unknown_command"), command)
 	}
@@ -270,6 +282,16 @@ func run(ctx context.Context, argv []string) (int, language, error) {
 		return 1, l, message("storage")
 	}
 	a := application{store{path}, newPortal(time.Duration(*timeout) * time.Second), l}
+	if command == "tui" {
+		if flags.NArg() != 0 {
+			return 2, l, fmt.Errorf(l.text("unexpected_args"), command)
+		}
+		err := runTUI(ctx, a)
+		if err != nil {
+			return 1, l, err
+		}
+		return 0, l, nil
+	}
 	if command == "adopt" {
 		if flags.NArg() != 0 || strings.TrimSpace(user) == "" {
 			return 2, l, message("user")

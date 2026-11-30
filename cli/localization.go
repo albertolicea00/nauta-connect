@@ -81,15 +81,19 @@ func (l language) text(key message) string {
 	}
 	return string(key)
 }
-func (l language) writeError(err error) {
+func (l language) errorText(err error) string {
 	var rejection portalRejection
 	var key message
 	switch {
 	case errors.As(err, &rejection):
-		fmt.Fprintln(os.Stderr, l.text("login_failed"), rejection.detail)
+		return strings.TrimSpace(l.text("login_failed") + " " + rejection.detail)
 	case errors.As(err, &key):
-		fmt.Fprintln(os.Stderr, l.text(key))
+		return l.text(key)
 	default:
-		fmt.Fprintln(os.Stderr, err)
+		return err.Error()
 	}
+}
+
+func (l language) writeError(err error) {
+	fmt.Fprintln(os.Stderr, l.errorText(err))
 }

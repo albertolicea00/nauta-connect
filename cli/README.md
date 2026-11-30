@@ -51,6 +51,14 @@ be verified returns `unknown` in JSON and exits with status 1. A failed logout
 keeps the session data available for retry. Portal requests use validated HTTPS
 and a configurable timeout. The full flow requires an ETECSA Nauta network.
 
+## Interactive terminal
+
+Run `nauta tui` in an interactive terminal. Press **C** to connect,
+**D** to disconnect, **R** to refresh, or **Q** to quit. The login form masks
+the password and uses the same session as the other CLI commands. When the
+portal is temporarily unavailable, the screen shows retry progress.
+Press **Esc** to cancel a connection attempt.
+
 ## Retry a connection
 
 ```sh
