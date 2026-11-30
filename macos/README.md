@@ -1,6 +1,6 @@
 <div align="center">
 
-<img src="icon.svg" width="96" alt="NautaConnect logo"/>
+<img src="assets/app-icon-macos.svg" width="96" alt="NautaConnect logo"/>
 
 # NautaConnect for macOS
 
@@ -33,7 +33,7 @@ If you use the internet in Cuba, you know the ritual: open the ETECSA captive po
 
 1. Grab the latest `NautaConnect.app` from [Releases](../../releases) *(or build it yourself in two commands — see [SPECS.md](SPECS.md))*.
 2. Drop it into `/Applications`.
-3. Click the ⤳ icon in your menu bar, open **Settings…**, enter your `usuario@nauta.com.cu` credentials, done.
+3. Click the Home Wi-Fi icon in your menu bar, open **Settings…**, enter your `usuario@nauta.com.cu` credentials, done.
 
 In Settings, use **Account** to manage the stored password, **Appearance** to choose the menu bar icon and timer visibility, and **General** to change the language or enable launch at login on macOS 13 or later. The app and the Go CLI share one session, so you can connect from the menu and disconnect from a terminal.
 

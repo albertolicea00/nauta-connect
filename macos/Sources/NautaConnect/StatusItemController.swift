@@ -175,7 +175,8 @@ final class StatusItemController: NSObject, NSMenuDelegate {
     }
 
     private func updateIcon() {
-        statusItem.button?.image = (MenuBarIcon(rawValue: store.menuBarIcon) ?? .nauta).image()
+        let selected = MenuBarIcon(rawValue: store.menuBarIcon)
+        statusItem.button?.image = (selected.flatMap { $0.isAvailable ? $0 : nil } ?? .home).image()
     }
 
     private func updateButton() {
