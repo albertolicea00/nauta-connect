@@ -3,12 +3,13 @@ import NautaConnectCore
 import ServiceManagement
 
 /// Native preferences for the account, menu bar appearance, and app behavior.
-final class SettingsWindowController: NSWindowController, NSWindowDelegate {
+final class SettingsWindowController: NSWindowController, NSWindowDelegate, NSTabViewDelegate {
     private let usernameField = NSTextField()
     private let passwordField = NSSecureTextField()
     private let languagePopup = NSPopUpButton()
     private let iconPopup = NSPopUpButton()
     private var tabs = NSTabView()
+    private weak var applyButton: NSButton?
     private let icons = MenuBarIcon.allCases.filter(\.isAvailable)
     private let launchAtLoginCheckbox = NSButton(checkboxWithTitle: "", target: nil, action: nil)
     private let showElapsedCheckbox = NSButton(checkboxWithTitle: "", target: nil, action: nil)
@@ -53,6 +54,7 @@ final class SettingsWindowController: NSWindowController, NSWindowDelegate {
         let saveButton = NSButton(title: L10n.t(.save), target: self, action: #selector(save))
         saveButton.bezelStyle = .rounded
         saveButton.keyEquivalent = "\r"
+        applyButton = saveButton
 
         let cliButton = NSButton(title: L10n.t(.enableCLI), target: self, action: #selector(enableCLI))
         cliButton.bezelStyle = .rounded
@@ -78,6 +80,8 @@ final class SettingsWindowController: NSWindowController, NSWindowDelegate {
         }
         general.append([NSGridCell.emptyContentView, cliButton])
         addTab(.generalTab, rows: general)
+        addAboutTab()
+        tabs.delegate = self
 
         guard let content = window.contentView else { return }
         tabs.translatesAutoresizingMaskIntoConstraints = false
@@ -111,6 +115,45 @@ final class SettingsWindowController: NSWindowController, NSWindowDelegate {
             grid.leadingAnchor.constraint(equalTo: page.leadingAnchor, constant: 18),
             grid.trailingAnchor.constraint(lessThanOrEqualTo: page.trailingAnchor, constant: -18),
             grid.bottomAnchor.constraint(lessThanOrEqualTo: page.bottomAnchor, constant: -12),
+        ])
+        tabs.addTabViewItem(tab)
+    }
+
+    func selectAbout() {
+        tabs.selectTabViewItem(withIdentifier: L10n.Key.aboutTab.rawValue)
+    }
+
+    func tabView(_ tabView: NSTabView, didSelect tabViewItem: NSTabViewItem?) {
+        applyButton?.isHidden = tabViewItem?.identifier as? String == L10n.Key.aboutTab.rawValue
+    }
+
+    private func addAboutTab() {
+        let tab = NSTabViewItem(identifier: L10n.Key.aboutTab.rawValue)
+        tab.label = L10n.t(.aboutTab)
+        let page = NSView()
+        tab.view = page
+
+        let icon = NSImageView(image: NSApp.applicationIconImage)
+        icon.imageScaling = .scaleProportionallyUpOrDown
+        let name = NSTextField(labelWithString: "NautaConnect")
+        name.font = .systemFont(ofSize: NSFont.systemFontSize + 4, weight: .semibold)
+        let version = Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? "—"
+        let build = Bundle.main.object(forInfoDictionaryKey: "CFBundleVersion") as? String ?? "—"
+        let versionLabel = NSTextField(labelWithString: String(format: L10n.t(.aboutVersion), version, build))
+        let license = NSTextField(labelWithString: L10n.t(.aboutLicense))
+        license.textColor = .secondaryLabelColor
+
+        let stack = NSStackView(views: [icon, name, versionLabel, license])
+        stack.orientation = .vertical
+        stack.alignment = .centerX
+        stack.spacing = 6
+        stack.translatesAutoresizingMaskIntoConstraints = false
+        page.addSubview(stack)
+        NSLayoutConstraint.activate([
+            icon.widthAnchor.constraint(equalToConstant: 48),
+            icon.heightAnchor.constraint(equalTo: icon.widthAnchor),
+            stack.centerXAnchor.constraint(equalTo: page.centerXAnchor),
+            stack.centerYAnchor.constraint(equalTo: page.centerYAnchor),
         ])
         tabs.addTabViewItem(tab)
     }

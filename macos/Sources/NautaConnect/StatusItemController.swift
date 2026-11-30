@@ -55,6 +55,7 @@ final class StatusItemController: NSObject, NSMenuDelegate {
         }
         menu.addItem(.separator())
         menu.addItem(item(.settings, #selector(openSettings), key: ","))
+        menu.addItem(item(.aboutMenu, #selector(openAbout)))
         menu.addItem(item(.quit, #selector(quit), key: "q"))
         refreshIfNeeded()
     }
@@ -158,6 +159,11 @@ final class StatusItemController: NSObject, NSMenuDelegate {
             controller.window?.makeKeyAndOrderFront(nil)
         }
         NSApp.activate(ignoringOtherApps: true)
+    }
+
+    @objc private func openAbout() {
+        openSettings()
+        settingsController?.selectAbout()
     }
 
     @objc private func quit() { NSApp.terminate(nil) }

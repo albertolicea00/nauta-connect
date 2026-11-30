@@ -11,6 +11,7 @@ enum MenuBarIcon: String, CaseIterable {
     case wifi
     case antenna = "antenna.radiowaves.left.and.right"
     case network
+    case cuba
 
     var label: String {
         switch self {
@@ -21,14 +22,25 @@ enum MenuBarIcon: String, CaseIterable {
         case .wifi: return L10n.t(.iconWiFi)
         case .antenna: return L10n.t(.iconAntenna)
         case .network: return L10n.t(.iconNetwork)
+        case .cuba: return L10n.t(.iconCuba)
         }
     }
 
     var isAvailable: Bool {
-        self == .nauta || NSImage(systemSymbolName: rawValue, accessibilityDescription: nil) != nil
+        self == .nauta || self == .cuba || NSImage(systemSymbolName: rawValue, accessibilityDescription: nil) != nil
     }
 
     func image(size: CGFloat = 18) -> NSImage {
+        if self == .cuba {
+            let image = NSImage(size: NSSize(width: size, height: size), flipped: false) { rect in
+                let flag = NSAttributedString(string: "🇨🇺", attributes: [.font: NSFont.systemFont(ofSize: size - 2)])
+                let glyph = flag.size()
+                flag.draw(at: NSPoint(x: rect.midX - glyph.width / 2, y: rect.midY - glyph.height / 2))
+                return true
+            }
+            image.accessibilityDescription = label
+            return image
+        }
         if self != .nauta,
            let symbol = NSImage(systemSymbolName: rawValue, accessibilityDescription: label)?
             .withSymbolConfiguration(.init(pointSize: size - 3, weight: .regular)) {

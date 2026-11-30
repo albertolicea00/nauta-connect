@@ -49,6 +49,11 @@ public enum L10n {
         case iconWiFi
         case iconAntenna
         case iconNetwork
+        case aboutTab
+        case aboutMenu
+        case aboutVersion
+        case aboutLicense
+        case iconCuba
         case statusConnected
         case statusDisconnected
         case statusNotOnNetwork
@@ -105,6 +110,11 @@ public enum L10n {
             .iconWiFi: "Wi-Fi",
             .iconAntenna: "Antenna",
             .iconNetwork: "Network",
+            .aboutTab: "About",
+            .aboutMenu: "About NautaConnect",
+            .aboutVersion: "Version %@ (build %@)",
+            .aboutLicense: "MIT License",
+            .iconCuba: "Cuban flag",
             .statusConnected: "Connected",
             .statusDisconnected: "Disconnected",
             .statusNotOnNetwork: "Not on a Nauta network",
@@ -155,6 +165,11 @@ public enum L10n {
             .iconWiFi: "Wi-Fi",
             .iconAntenna: "Antena",
             .iconNetwork: "Red",
+            .aboutTab: "Acerca de",
+            .aboutMenu: "Acerca de NautaConnect",
+            .aboutVersion: "Versión %@ (compilación %@)",
+            .aboutLicense: "Licencia MIT",
+            .iconCuba: "Bandera de Cuba",
             .statusConnected: "Conectado",
             .statusDisconnected: "Desconectado",
             .statusNotOnNetwork: "No estás en una red Nauta",
