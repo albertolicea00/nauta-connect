@@ -51,6 +51,26 @@ be verified returns `unknown` in JSON and exits with status 1. A failed logout
 keeps the session data available for retry. Portal requests use validated HTTPS
 and a configurable timeout. The full flow requires an ETECSA Nauta network.
 
+## Retry a connection
+
+```sh
+nauta up --retries 10 --retry-delay 2 --retry-max-delay 30
+nauta up --r 10 --rd 2 --rmd 30
+nauta up -r 999999
+```
+
+By default, login makes one attempt plus up to three retries. A retry follows
+a temporary connection, rate-limit, or server failure while fetching the login
+page. The first wait is 2 seconds and doubles up to a 60-second cap. Use
+`--retries 0` for one attempt. Set the initial and maximum delay to the same
+value for a fixed interval.
+
+The CLI prints the attempt number and the next attempt time to standard
+error. Use `--progress-json` for structured progress events. Press Ctrl+C to
+stop waiting or cancel the portal check. If login is already awaiting
+confirmation, the CLI lets that request finish so a confirmed session can be
+saved. A rejected or unconfirmed login ends the retry loop.
+
 ## Import a session opened in a browser
 
 On the Nauta page shown after login, open **View Page Source** and copy the

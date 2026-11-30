@@ -18,11 +18,38 @@ final class CLIClientTests: XCTestCase {
 
     func testLoginPassesPasswordOnlyThroughStandardInput() async throws {
         let client = try makeClient(script: """
-        [ "$*" = '--lang en login --user=test --password-stdin' ] || exit 2
+        [ "$*" = '--lang en login --user=test --password-stdin --retries 3 --progress-json' ] || exit 2
         IFS= read -r password
         [ "$password" = 'synthetic value' ] || exit 3
         """)
         try await client.login(username: "test", password: "synthetic value", language: .english)
+    }
+
+    @MainActor
+    func testLoginStreamsProgressAndCanBeCanceled() async throws {
+        let client = try makeClient(script: """
+        trap 'exit 130' INT
+        IFS= read -r input
+        printf '%s\\n' '{"kind":"login_progress","message":"Waiting","attempt":1,"total":4,"next_attempt_unix_ms":2000}' >&2
+        while :; do /bin/sleep 0.05; done
+        """)
+        let reported = expectation(description: "Progress received before the command exits")
+        let login = Task {
+            try await client.login(username: "test", password: "synthetic", language: .english) { progress in
+                XCTAssertEqual(progress.attempt, 1)
+                XCTAssertEqual(progress.total, 4)
+                XCTAssertEqual(progress.nextAttempt?.timeIntervalSince1970, 2)
+                reported.fulfill()
+            }
+        }
+        await fulfillment(of: [reported], timeout: 5)
+        login.cancel()
+        do {
+            try await login.value
+            XCTFail("Expected cancellation")
+        } catch is CancellationError {
+            // The child exits in response to the interrupt.
+        }
     }
 
     func testAdoptPassesPageSourceOnlyThroughStandardInput() async throws {

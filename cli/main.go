@@ -24,37 +24,48 @@ func (m message) Error() string { return string(m) }
 type language int
 
 var messages = map[message][2]string{
-	"adopt_help":     {"Import the source of an active Nauta portal page from standard input", "Importa desde la entrada estándar el código fuente de una página de sesión activa"},
-	"adopt_page":     {"Paste the complete source of the active Nauta portal page.", "Pega el código fuente completo de la página de sesión activa de Nauta."},
-	"adopted":        {"Browser session imported.", "Sesión del navegador importada."},
-	"network":        {"Could not reach the ETECSA portal.", "No se pudo contactar al portal de ETECSA."},
-	"response":       {"Unexpected response from the portal.", "Respuesta inesperada del portal."},
-	"login_failed":   {"Login rejected.", "Inicio de sesión rechazado."},
-	"logout_failed":  {"Logout was not confirmed. Session retained.", "El portal no confirmó el cierre. Se conservó la sesión."},
-	"storage":        {"Could not access the local session file.", "No se pudo acceder al archivo local de sesión."},
-	"existing":       {"A saved session already exists. Check status or run logout.", "Ya hay una sesión guardada. Consulta status o ejecuta logout."},
-	"user":           {"Provide a Nauta username with --user or as an argument.", "Indica el usuario Nauta con --user o como argumento."},
-	"password":       {"Nauta password: ", "Contraseña Nauta: "},
-	"password_input": {"Use a terminal or --password-stdin with a nonempty password.", "Usa una terminal o --password-stdin con una contraseña no vacía."},
-	"started":        {"Session started.", "Sesión iniciada."},
-	"ended":          {"Session closed.", "Sesión cerrada."},
-	"inactive":       {"No saved session.", "No hay una sesión guardada."},
-	"exhausted":      {"The portal reports no time left.", "El portal indica que ya no queda tiempo."},
-	"unknown":        {"unavailable", "no disponible"},
-	"status":         {"Session for %s. Elapsed: %s. Remaining: %s.\n", "Sesión de %s. Transcurrido: %s. Restante: %s.\n"},
-	"command":        {"Provide a command after --.", "Indica un comando después de --."},
-	"timer":          {"Session time must be positive.", "El tiempo de sesión debe ser positivo."},
-	"timeout":        {"Request timeout must be positive.", "El tiempo máximo de solicitud debe ser positivo."},
-	"usage":          {"Usage: nauta [--lang en|es] [--timeout SECONDS] <command> [options]", "Uso: nauta [--lang en|es] [--timeout SEGUNDOS] <comando> [opciones]"},
-	"commands":       {"Commands", "Comandos"},
-	"login_help":     {"Start a session", "Inicia una sesión"},
-	"logout_help":    {"Close the saved session", "Cierra la sesión guardada"},
-	"status_help":    {"Show elapsed and remaining time", "Muestra el tiempo transcurrido y restante"},
-	"run_help":       {"Run a command with a Nauta session", "Ejecuta un comando con una sesión Nauta"},
-	"user_help":      {"Nauta username", "Usuario Nauta"},
-	"stdin_help":     {"Read the password from standard input", "Lee la contraseña de la entrada estándar"},
-	"timer_help":     {"Disconnect after this many seconds", "Desconecta tras estos segundos"},
-	"json_help":      {"Print status as JSON", "Muestra el estado en JSON"},
+	"flag_alias":       {"Alias for %s", "Alias de %s"},
+	"retry_attempt":    {"Connecting · attempt %d/%d…", "Conectando · intento %d/%d…"},
+	"retry_wait":       {"Attempt %d/%d: portal unavailable. Next attempt in %s (at %s).", "Intento %d/%d: portal no disponible. Próximo intento en %s (a las %s)."},
+	"retry_count_help": {"Retries after a temporary portal failure (0–999999)", "Reintentos por un fallo temporal del portal (0–999999)"},
+	"retry_delay_help": {"Initial retry wait in seconds", "Espera inicial entre reintentos, en segundos"},
+	"retry_max_help":   {"Maximum retry wait in seconds", "Espera máxima entre reintentos, en segundos"},
+	"retry_options":    {"Use 0–999999 retries and positive waits with --retry-delay no greater than --retry-max-delay.", "Usa de 0 a 999999 reintentos y esperas positivas, con --retry-delay menor o igual a --retry-max-delay."},
+	"retry_json_help":  {"Write login progress as JSON lines to standard error", "Escribe el progreso del inicio de sesión como líneas JSON en la salida de errores"},
+	"canceled":         {"Canceled.", "Cancelado."},
+	"temporary":        {"The ETECSA portal is temporarily unavailable.", "El portal de ETECSA no está disponible temporalmente."},
+	"login_uncertain":  {"The portal did not confirm the login. Check the Nauta portal before trying again.", "El portal no confirmó el inicio de sesión. Revisa el portal Nauta antes de volver a intentarlo."},
+	"adopt_help":       {"Import the source of an active Nauta portal page from standard input", "Importa desde la entrada estándar el código fuente de una página de sesión activa"},
+	"adopt_page":       {"Paste the complete source of the active Nauta portal page.", "Pega el código fuente completo de la página de sesión activa de Nauta."},
+	"adopted":          {"Browser session imported.", "Sesión del navegador importada."},
+	"network":          {"Could not reach the ETECSA portal.", "No se pudo contactar al portal de ETECSA."},
+	"response":         {"Unexpected response from the portal.", "Respuesta inesperada del portal."},
+	"login_failed":     {"Login rejected.", "Inicio de sesión rechazado."},
+	"logout_failed":    {"Logout was not confirmed. Session retained.", "El portal no confirmó el cierre. Se conservó la sesión."},
+	"storage":          {"Could not access the local session file.", "No se pudo acceder al archivo local de sesión."},
+	"existing":         {"A saved session already exists. Check status or run logout.", "Ya hay una sesión guardada. Consulta status o ejecuta logout."},
+	"user":             {"Provide a Nauta username with --user or as an argument.", "Indica el usuario Nauta con --user o como argumento."},
+	"password":         {"Nauta password: ", "Contraseña Nauta: "},
+	"password_input":   {"Use a terminal or --password-stdin with a nonempty password.", "Usa una terminal o --password-stdin con una contraseña no vacía."},
+	"started":          {"Session started.", "Sesión iniciada."},
+	"ended":            {"Session closed.", "Sesión cerrada."},
+	"inactive":         {"No saved session.", "No hay una sesión guardada."},
+	"exhausted":        {"The portal reports no time left.", "El portal indica que ya no queda tiempo."},
+	"unknown":          {"unavailable", "no disponible"},
+	"status":           {"Session for %s. Elapsed: %s. Remaining: %s.\n", "Sesión de %s. Transcurrido: %s. Restante: %s.\n"},
+	"command":          {"Provide a command after --.", "Indica un comando después de --."},
+	"timer":            {"Session time must be positive.", "El tiempo de sesión debe ser positivo."},
+	"timeout":          {"Request timeout must be positive.", "El tiempo máximo de solicitud debe ser positivo."},
+	"usage":            {"Usage: nauta [--lang en|es] [--timeout SECONDS] <command> [options]", "Uso: nauta [--lang en|es] [--timeout SEGUNDOS] <comando> [opciones]"},
+	"commands":         {"Commands", "Comandos"},
+	"login_help":       {"Start a session", "Inicia una sesión"},
+	"logout_help":      {"Close the saved session", "Cierra la sesión guardada"},
+	"status_help":      {"Show elapsed and remaining time", "Muestra el tiempo transcurrido y restante"},
+	"run_help":         {"Run a command with a Nauta session", "Ejecuta un comando con una sesión Nauta"},
+	"user_help":        {"Nauta username", "Usuario Nauta"},
+	"stdin_help":       {"Read the password from standard input", "Lee la contraseña de la entrada estándar"},
+	"timer_help":       {"Disconnect after this many seconds", "Desconecta tras estos segundos"},
+	"json_help":        {"Print status as JSON", "Muestra el estado en JSON"},
 }
 
 func (l language) text(key message) string { return messages[key][l] }
@@ -78,7 +89,7 @@ type application struct {
 	lang   language
 }
 
-func (a application) connect(ctx context.Context, username string, stdin, reuse bool) (*session, error) {
+func (a application) connect(ctx context.Context, username string, stdin, reuse bool, policy retryPolicy) (*session, error) {
 	var exists bool
 	err := a.store.withLock(ctx, func(current *session) error {
 		exists = current != nil
@@ -126,22 +137,24 @@ func (a application) connect(ctx context.Context, username string, stdin, reuse 
 	if password == "" {
 		return nil, message("password_input")
 	}
-	var started *session
-	err = a.store.withLock(ctx, func(current *session) error {
-		if current != nil {
-			return message("existing")
-		}
-		var err error
-		started, err = a.portal.login(ctx, strings.TrimSpace(username), password)
-		if err != nil {
-			return err
-		}
-		if err := a.store.save(started); err != nil {
-			return errors.Join(err, a.portal.logout(context.WithoutCancel(ctx), *started))
-		}
-		return nil
+	return loginWithRetry(ctx, policy, func() (*session, error) {
+		var started *session
+		err := a.store.withLock(ctx, func(current *session) error {
+			if current != nil {
+				return message("existing")
+			}
+			var err error
+			started, err = a.portal.login(ctx, strings.TrimSpace(username), password)
+			if err != nil {
+				return err
+			}
+			if err := a.store.save(started); err != nil {
+				return errors.Join(err, a.portal.logout(context.WithoutCancel(ctx), *started))
+			}
+			return nil
+		})
+		return started, err
 	})
-	return started, err
 }
 
 func (a application) disconnect(ctx context.Context, expected *session) (bool, error) {
@@ -286,10 +299,18 @@ func run(ctx context.Context, argv []string) (int, language, error) {
 	command := global.Arg(0)
 	flags := pflag.NewFlagSet(command, pflag.ContinueOnError)
 	var user string
-	var stdin, asJSON bool
-	var seconds uint64
+	var stdin, asJSON, progressJSON bool
+	var retries uint
+	var seconds, retryDelay, retryMaxDelay uint64
 	switch command {
 	case "login", "up", "connect", "run-connected":
+		flags.UintVarP(&retries, "retries", "r", 3, l.text("retry_count_help"))
+		flags.UintVar(&retries, "r", 3, fmt.Sprintf(l.text("flag_alias"), "--retries"))
+		flags.Uint64Var(&retryDelay, "retry-delay", 2, l.text("retry_delay_help"))
+		flags.Uint64Var(&retryDelay, "rd", 2, fmt.Sprintf(l.text("flag_alias"), "--retry-delay"))
+		flags.Uint64Var(&retryMaxDelay, "retry-max-delay", 60, l.text("retry_max_help"))
+		flags.Uint64Var(&retryMaxDelay, "rmd", 60, fmt.Sprintf(l.text("flag_alias"), "--retry-max-delay"))
+		flags.BoolVar(&progressJSON, "progress-json", false, l.text("retry_json_help"))
 		flags.StringVarP(&user, "user", "u", "", l.text("user_help"))
 		flags.BoolVar(&stdin, "password-stdin", false, l.text("stdin_help"))
 		if command != "run-connected" {
@@ -363,8 +384,18 @@ func run(ctx context.Context, argv []string) (int, language, error) {
 	} else if flags.NArg() != 0 {
 		return 2, l, message("user")
 	}
-	started, err := a.connect(ctx, user, stdin, reuse)
+	if retries > maxRetries || retryDelay == 0 || retryDelay > retryMaxDelay || retryMaxDelay > maxSeconds {
+		return 2, l, message("retry_options")
+	}
+	policy := retryPolicy{
+		retries: retries, delay: time.Duration(retryDelay) * time.Second,
+		maxDelay: time.Duration(retryMaxDelay) * time.Second, progress: retryReporter(l, progressJSON),
+	}
+	started, err := a.connect(ctx, user, stdin, reuse, policy)
 	if err != nil {
+		if ctx.Err() != nil && started == nil && !errors.Is(err, message("login_uncertain")) {
+			return 130, l, message("canceled")
+		}
 		return 1, l, err
 	}
 	if reuse {

@@ -17,6 +17,23 @@ public struct CLIStatus: Decodable {
     }
 }
 
+public struct CLILoginProgress: Decodable, Sendable {
+    let kind: String
+    public let message: String
+    public let attempt: Int
+    public let total: Int
+    private let nextAttemptUnixMilliseconds: Double?
+
+    enum CodingKeys: String, CodingKey {
+        case kind, message, attempt, total
+        case nextAttemptUnixMilliseconds = "next_attempt_unix_ms"
+    }
+
+    public var nextAttempt: Date? {
+        nextAttemptUnixMilliseconds.map { Date(timeIntervalSince1970: $0 / 1000) }
+    }
+}
+
 public struct CLIClient {
     private let executable: URL
 
@@ -37,12 +54,18 @@ public struct CLIClient {
         throw CLIError(message: result.message)
     }
 
-    public func login(username: String, password: String, language: Language) async throws {
+    public func login(
+        username: String, password: String, language: Language, retries: Int = 3,
+        progress: (@MainActor @Sendable (CLILoginProgress) -> Void)? = nil
+    ) async throws {
         guard !password.contains("\n"), !password.contains("\r") else {
             throw CLIError(message: L10n.t(.invalidPassword))
         }
-        let result = try await run(["login", "--user=\(username)", "--password-stdin"],
-                                   language: language, input: Data((password + "\n").utf8))
+        let result = try await run(
+            ["login", "--user=\(username)", "--password-stdin", "--retries", String(retries), "--progress-json"],
+            language: language, input: Data((password + "\n").utf8), progress: progress
+        )
+        if result.code == 130 { throw CancellationError() }
         guard result.code == 0 else { throw CLIError(message: result.message) }
     }
 
@@ -66,37 +89,100 @@ public struct CLIClient {
         }
     }
 
-    private func run(_ arguments: [String], language: Language, input: Data? = nil) async throws -> Result {
+    private func run(
+        _ arguments: [String], language: Language, input: Data? = nil,
+        progress: (@MainActor @Sendable (CLILoginProgress) -> Void)? = nil
+    ) async throws -> Result {
         let executable = self.executable
         let unavailable = L10n.t(.cliUnavailable)
-        return try await Task.detached(priority: .userInitiated) {
-            let process = Process()
-            let output = Pipe()
-            let stdin = Pipe()
-            process.executableURL = executable
-            process.arguments = ["--lang", language.rawValue] + arguments
-            process.standardOutput = output
-            process.standardError = output
-            process.standardInput = stdin
-            do {
-                try process.run()
-            } catch {
-                throw CLIError(message: unavailable)
-            }
-            try? stdin.fileHandleForReading.close()
-            if let input {
-                _ = fcntl(stdin.fileHandleForWriting.fileDescriptor, F_SETNOSIGPIPE, 1)
-                try? stdin.fileHandleForWriting.write(contentsOf: input)
-            }
-            try? stdin.fileHandleForWriting.close()
-            let data = output.fileHandleForReading.readDataToEndOfFile()
-            process.waitUntilExit()
-            let result = Result(code: process.terminationStatus, output: data)
-            if result.code != 0 && result.message.isEmpty {
-                throw CLIError(message: unavailable)
-            }
-            return result
-        }.value
+        let control = ProcessControl()
+        return try await withTaskCancellationHandler {
+            try await Task.detached(priority: .userInitiated) {
+                let process = Process()
+                let output = Pipe()
+                let stdin = Pipe()
+                process.executableURL = executable
+                process.arguments = ["--lang", language.rawValue] + arguments
+                process.standardOutput = output
+                process.standardError = output
+                process.standardInput = stdin
+                do {
+                    try control.start(process)
+                } catch is CancellationError {
+                    throw CancellationError()
+                } catch {
+                    throw CLIError(message: unavailable)
+                }
+                try? stdin.fileHandleForReading.close()
+                if let input {
+                    _ = fcntl(stdin.fileHandleForWriting.fileDescriptor, F_SETNOSIGPIPE, 1)
+                    try? stdin.fileHandleForWriting.write(contentsOf: input)
+                }
+                try? stdin.fileHandleForWriting.close()
+                let reader = output.fileHandleForReading
+                var data = Data()
+                if arguments.first == "login" {
+                    let decoder = JSONDecoder()
+                    var pending = Data()
+                    while true {
+                        let chunk = reader.availableData
+                        if chunk.isEmpty { break }
+                        pending.append(chunk)
+                        while let newline = pending.firstIndex(of: 0x0A) {
+                            let line = Data(pending[..<newline])
+                            pending.removeSubrange(...newline)
+                            if let event = try? decoder.decode(CLILoginProgress.self, from: line),
+                               event.kind == "login_progress" {
+                                await progress?(event)
+                            } else {
+                                data.append(line)
+                                data.append(0x0A)
+                            }
+                        }
+                    }
+                    data.append(pending)
+                } else {
+                    data = reader.readDataToEndOfFile()
+                }
+                process.waitUntilExit()
+                let result = Result(code: process.terminationStatus, output: data)
+                if result.code != 0 && result.message.isEmpty {
+                    if control.wasInterrupted { throw CancellationError() }
+                    throw CLIError(message: unavailable)
+                }
+                return result
+            }.value
+        } onCancel: {
+            control.interrupt()
+        }
+    }
+}
+
+/// Serializes cancellation with launch on the background worker.
+private final class ProcessControl: @unchecked Sendable {
+    private let lock = NSLock()
+    private var process: Process?
+    private var interrupted = false
+
+    var wasInterrupted: Bool {
+        lock.lock()
+        defer { lock.unlock() }
+        return interrupted
+    }
+
+    func start(_ process: Process) throws {
+        lock.lock()
+        defer { lock.unlock() }
+        if interrupted { throw CancellationError() }
+        try process.run()
+        self.process = process
+    }
+
+    func interrupt() {
+        lock.lock()
+        defer { lock.unlock() }
+        interrupted = true
+        if let process, process.isRunning { process.interrupt() }
     }
 }
 

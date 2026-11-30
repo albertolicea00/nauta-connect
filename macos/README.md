@@ -35,7 +35,10 @@ If you use the internet in Cuba, you know the ritual: open the ETECSA captive po
 2. Drop it into `/Applications`.
 3. Click the Home Wi-Fi icon in your menu bar, open **Settings…**, enter your `usuario@nauta.com.cu` credentials, done.
 
-In Settings, use **Account** to manage the stored password, **Appearance** to choose the menu bar icon and timer visibility, and **General** to change the language or enable launch at login on macOS 13 or later. The app and the Go CLI share one session, so you can connect from the menu and disconnect from a terminal.
+In Settings, use **Account** to manage the stored password, **Appearance** to choose the menu bar icon and timer visibility, and **General** to change the language, set the retry limit, or enable launch at login on macOS 13 or later. The app and the Go CLI share one session, so you can connect from the menu and disconnect from a terminal.
+
+For temporary portal failures, the menu shows the current attempt and a
+countdown to the next one. Choose **Cancel Connection** to stop retrying.
 
 If you connected through a browser, copy the full page source of the
 portal's active session page. Then choose **Import Browser Session…** in the

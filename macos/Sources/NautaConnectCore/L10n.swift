@@ -60,6 +60,11 @@ public enum L10n {
         case importAction
         case importInstructions
         case importMissingSource
+        case retryCount
+        case retryRange
+        case retryCountdown
+        case cancelRetry
+        case cancelingRetry
         case statusConnected
         case statusDisconnected
         case statusNotOnNetwork
@@ -127,6 +132,11 @@ public enum L10n {
             .importAction: "Import Session",
             .importInstructions: "In the browser tab where Nauta is connected, choose View Page Source and copy all of the source. Enter the username for that session below.",
             .importMissingSource: "Copy the source of the active Nauta page before importing.",
+            .retryCount: "Connection retries:",
+            .retryRange: "Enter a retry limit from 0 to 999999.",
+            .retryCountdown: "Attempt %d/%d · Next in %d s",
+            .cancelRetry: "Cancel Connection",
+            .cancelingRetry: "Canceling connection…",
             .statusConnected: "Connected",
             .statusDisconnected: "Disconnected",
             .statusNotOnNetwork: "Not on a Nauta network",
@@ -188,6 +198,11 @@ public enum L10n {
             .importAction: "Importar sesión",
             .importInstructions: "En la pestaña donde Nauta está conectado, elige Ver código fuente de la página y copia todo el código. Indica abajo el usuario de esa sesión.",
             .importMissingSource: "Copia el código fuente de la página de sesión activa antes de importar.",
+            .retryCount: "Reintentos de conexión:",
+            .retryRange: "Escribe un límite de reintentos entre 0 y 999999.",
+            .retryCountdown: "Intento %d/%d · Próximo en %d s",
+            .cancelRetry: "Cancelar conexión",
+            .cancelingRetry: "Cancelando conexión…",
             .statusConnected: "Conectado",
             .statusDisconnected: "Desconectado",
             .statusNotOnNetwork: "No estás en una red Nauta",

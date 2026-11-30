@@ -7,6 +7,7 @@ final class SettingsWindowController: NSWindowController, NSWindowDelegate, NSTa
     private let usernameField = NSTextField()
     private let passwordField = NSSecureTextField()
     private let languagePopup = NSPopUpButton()
+    private let retryField = NSTextField()
     private let iconPopup = NSPopUpButton()
     private var tabs = NSTabView()
     private weak var applyButton: NSButton?
@@ -32,6 +33,7 @@ final class SettingsWindowController: NSWindowController, NSWindowDelegate, NSTa
         self.init(window: window)
         window.delegate = self
         usernameField.widthAnchor.constraint(greaterThanOrEqualToConstant: 220).isActive = true
+        retryField.widthAnchor.constraint(greaterThanOrEqualToConstant: 96).isActive = true
         buildUI()
         loadValues()
     }
@@ -47,6 +49,7 @@ final class SettingsWindowController: NSWindowController, NSWindowDelegate, NSTa
         usernameField.setAccessibilityLabel(L10n.t(.usernameLabel))
         passwordField.setAccessibilityLabel(L10n.t(.passwordLabel))
         languagePopup.setAccessibilityLabel(L10n.t(.languageLabel))
+        retryField.setAccessibilityLabel(L10n.t(.retryCount))
         showElapsedCheckbox.title = L10n.t(.showElapsed)
         forgetCheckbox.title = L10n.t(.forgetPassword)
         usernameField.placeholderString = L10n.t(.usernamePlaceholder)
@@ -74,7 +77,10 @@ final class SettingsWindowController: NSWindowController, NSWindowDelegate, NSTa
             [label(L10n.t(.menuBarIcon)), iconPopup],
             [NSGridCell.emptyContentView, showElapsedCheckbox],
         ])
-        var general: [[NSView]] = [[languageLabel, languagePopup]]
+        var general: [[NSView]] = [
+            [languageLabel, languagePopup],
+            [label(L10n.t(.retryCount)), retryField],
+        ]
         if #available(macOS 13.0, *) {
             general.append([NSGridCell.emptyContentView, launchAtLoginCheckbox])
         }
@@ -240,6 +246,7 @@ final class SettingsWindowController: NSWindowController, NSWindowDelegate, NSTa
 
     private func loadValues() {
         usernameField.stringValue = store.username
+        retryField.stringValue = String(store.connectionRetries)
         passwordField.stringValue = ""
         let hasPassword = !store.username.isEmpty && KeychainHelper.loadPassword(account: store.username) != nil
         passwordField.placeholderString = hasPassword ? L10n.t(.passwordStored) : nil
@@ -256,6 +263,12 @@ final class SettingsWindowController: NSWindowController, NSWindowDelegate, NSTa
 
     @objc private func save() {
         guard window?.makeFirstResponder(nil) == true else { return }
+        guard let retries = Int(retryField.stringValue.trimmingCharacters(in: .whitespaces)),
+              (0...999999).contains(retries) else {
+            tabs.selectTabViewItem(withIdentifier: L10n.Key.generalTab.rawValue)
+            showError(.retryRange)
+            return
+        }
         let username = usernameField.stringValue.trimmingCharacters(in: .whitespaces)
         let password = passwordField.stringValue
         guard !password.contains("\n"), !password.contains("\r") else {
@@ -281,6 +294,7 @@ final class SettingsWindowController: NSWindowController, NSWindowDelegate, NSTa
         }
 
         store.username = username
+        store.connectionRetries = retries
         store.showElapsed = showElapsedCheckbox.state == .on
         store.menuBarIcon = icons[iconPopup.indexOfSelectedItem].rawValue
         let language = Language.allCases[languagePopup.indexOfSelectedItem]
@@ -313,7 +327,7 @@ final class SettingsWindowController: NSWindowController, NSWindowDelegate, NSTa
     private func rebuildLocalizedUI() {
         guard let window, let content = window.contentView else { return }
         let selected = tabs.selectedTabViewItem.map { tabs.indexOfTabViewItem($0) } ?? 0
-        for control in [usernameField, passwordField, languagePopup, iconPopup, launchAtLoginCheckbox,
+        for control in [usernameField, passwordField, languagePopup, iconPopup, retryField, launchAtLoginCheckbox,
                         showElapsedCheckbox, forgetCheckbox] as [NSView] {
             control.removeFromSuperview()
         }

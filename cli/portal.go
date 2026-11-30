@@ -73,6 +73,9 @@ func (p *portal) request(ctx context.Context, path string, form url.Values) (str
 		return "", message("network")
 	}
 	defer res.Body.Close()
+	if res.StatusCode == http.StatusTooManyRequests || res.StatusCode >= 500 {
+		return "", message("temporary")
+	}
 	if res.StatusCode < 200 || res.StatusCode >= 300 {
 		return "", message("response")
 	}
@@ -115,6 +118,9 @@ func loginInputs(body string) url.Values {
 func (p *portal) login(ctx context.Context, username, password string) (*session, error) {
 	page, err := p.request(ctx, "/", nil)
 	if err != nil {
+		if errors.Is(err, message("network")) || errors.Is(err, message("temporary")) {
+			return nil, loginProbeError{err}
+		}
 		return nil, err
 	}
 	form := loginInputs(page)
@@ -131,9 +137,13 @@ func (p *portal) login(ctx context.Context, username, password string) (*session
 	} {
 		form.Set(name, value)
 	}
-	body, err := p.request(ctx, "//LoginServlet", form)
-	if err != nil {
+	if err := ctx.Err(); err != nil {
 		return nil, err
+	}
+	// Finish an in-flight login so a confirmed session can be saved even on Ctrl+C.
+	body, err := p.request(context.WithoutCancel(ctx), "//LoginServlet", form)
+	if err != nil {
+		return nil, message("login_uncertain")
 	}
 	if token := tokenPattern.FindStringSubmatch(body); token != nil {
 		return &session{Username: username, CSRF: csrf, IP: ip, Token: token[1], Started: time.Now()}, nil
@@ -147,7 +157,7 @@ func (p *portal) login(ctx context.Context, username, password string) (*session
 		}, html.UnescapeString(alert[1]+alert[2]))
 		return nil, portalRejection{strings.ReplaceAll(detail, password, "[redacted]")}
 	}
-	return nil, message("login_failed")
+	return nil, message("login_uncertain")
 }
 
 func (s session) fields() url.Values {

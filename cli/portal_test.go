@@ -61,7 +61,7 @@ func TestPortalSessionAcrossClients(t *testing.T) {
 	later := newPortal(0)
 	later.origin = server.URL
 	app := application{store: state, portal: later}
-	reused, err := app.connect(ctx, "", false, true)
+	reused, err := app.connect(ctx, "", false, true, retryPolicy{})
 	if err != nil || reused != nil {
 		t.Fatalf("reuse = %v, %v", reused, err)
 	}

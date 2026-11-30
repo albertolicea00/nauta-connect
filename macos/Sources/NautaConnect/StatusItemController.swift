@@ -11,6 +11,9 @@ final class StatusItemController: NSObject, NSMenuDelegate {
     private var sampledAt = Date()
     private var refreshing = false
     private var working = false
+    private var loginTask: Task<Void, Never>?
+    private var loginProgress: CLILoginProgress?
+    private weak var menuStatus: NSMenuItem?
     private var unavailable = false
     private var lastRefresh = Date.distantPast
     private var timer: Timer?
@@ -35,7 +38,9 @@ final class StatusItemController: NSObject, NSMenuDelegate {
 
     func menuNeedsUpdate(_ menu: NSMenu) {
         menu.removeAllItems()
-        menu.addItem(disabled(statusLine))
+        let headline = disabled(statusLine)
+        menu.addItem(headline)
+        menuStatus = headline
         if let status, status.status != .inactive {
             if let user = status.username { menu.addItem(disabled(user)) }
             if let elapsed = formattedElapsed {
@@ -45,7 +50,9 @@ final class StatusItemController: NSObject, NSMenuDelegate {
             menu.addItem(item(.refreshTimeLeft, #selector(refreshAction)))
         }
         menu.addItem(.separator())
-        if working || refreshing {
+        if let loginTask {
+            if !loginTask.isCancelled { menu.addItem(item(.cancelRetry, #selector(cancelConnection))) }
+        } else if working || refreshing {
             menu.addItem(disabled(L10n.t(.statusWorking)))
         } else if unavailable {
             menu.addItem(item(.refreshTimeLeft, #selector(refreshAction)))
@@ -63,6 +70,14 @@ final class StatusItemController: NSObject, NSMenuDelegate {
     }
 
     private var statusLine: String {
+        if loginTask?.isCancelled == true { return L10n.t(.cancelingRetry) }
+        if let progress = loginProgress {
+            if let next = progress.nextAttempt {
+                let seconds = max(0, Int(ceil(next.timeIntervalSinceNow)))
+                return String(format: L10n.t(.retryCountdown), progress.attempt, progress.total, seconds)
+            }
+            return progress.message
+        }
         if working || (status == nil && refreshing) { return L10n.t(.statusWorking) }
         if unavailable { return L10n.t(.cliUnavailable) }
         switch status?.status {
@@ -93,9 +108,19 @@ final class StatusItemController: NSObject, NSMenuDelegate {
             openSettings()
             return
         }
-        perform {
-            try await self.client.login(username: username, password: password, language: L10n.language)
+        let retries = store.connectionRetries
+        loginTask = perform {
+            try await self.client.login(username: username, password: password, language: L10n.language,
+                                        retries: retries) { [weak self] progress in
+                self?.loginProgress = progress
+                self?.updateButton()
+            }
         }
+    }
+
+    @objc private func cancelConnection() {
+        loginTask?.cancel()
+        updateButton()
     }
 
     @objc private func importBrowserSession() {
@@ -136,17 +161,24 @@ final class StatusItemController: NSObject, NSMenuDelegate {
         }
     }
 
-    private func perform(_ operation: @escaping () async throws -> Void) {
+    @discardableResult
+    private func perform(_ operation: @escaping () async throws -> Void) -> Task<Void, Never> {
         working = true
         updateButton()
-        Task { @MainActor in
+        return Task { @MainActor in
+            defer {
+                loginTask = nil
+                loginProgress = nil
+                working = false
+                refresh()
+            }
             do {
                 try await operation()
+            } catch is CancellationError {
+                return
             } catch {
                 showError(error.localizedDescription)
             }
-            working = false
-            refresh()
         }
     }
 
@@ -213,9 +245,11 @@ final class StatusItemController: NSObject, NSMenuDelegate {
         button?.alphaValue = disconnected ? 0.48 : 1
         let showTimer = store.showElapsed && !unavailable && status?.status == .active
         button?.title = showTimer ? formattedElapsed.map { " " + $0 } ?? "" : ""
-        button?.toolTip = statusLine
+        let headline = statusLine
+        button?.toolTip = headline
         button?.setAccessibilityLabel("NautaConnect")
-        button?.setAccessibilityValue(statusLine)
+        button?.setAccessibilityValue(headline)
+        if menuStatus?.title != headline { menuStatus?.title = headline }
     }
 
     private func showError(_ message: String) {

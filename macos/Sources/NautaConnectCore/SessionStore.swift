@@ -11,6 +11,7 @@ public final class SessionStore {
         static let language = "language"
         static let showElapsed = "showElapsed"
         static let menuBarIcon = "menuBarIcon"
+        static let connectionRetries = "connectionRetries"
     }
 
     public init(defaults: UserDefaults = .standard) {
@@ -38,6 +39,11 @@ public final class SessionStore {
     public var username: String {
         get { defaults.string(forKey: Keys.username) ?? "" }
         set { defaults.set(newValue, forKey: Keys.username) }
+    }
+
+    public var connectionRetries: Int {
+        get { defaults.object(forKey: Keys.connectionRetries) as? Int ?? 3 }
+        set { defaults.set(newValue, forKey: Keys.connectionRetries) }
     }
 
     public var menuBarIcon: String {
