@@ -1,6 +1,7 @@
 #include "i18n.h"
 
 #include <windows.h>
+#include <atomic>
 
 namespace nauta {
 
@@ -29,6 +30,10 @@ const wchar_t* kEnglish[kCount] = {
     L"Cancel",
     L"NautaConnect",
     L"Enter your Nauta username and password in Settings first.",
+    L"The Nauta command could not be started or returned an invalid response.",
+    L"Enter a password without line breaks.",
+    L"Saved session · Status unavailable",
+    L"Session time exhausted",
 };
 
 const wchar_t* kSpanish[kCount] = {
@@ -52,9 +57,13 @@ const wchar_t* kSpanish[kCount] = {
     L"Cancelar",
     L"NautaConnect",
     L"Primero escribe tu usuario y contraseña de Nauta en Ajustes.",
+    L"No se pudo ejecutar el comando Nauta o devolvió una respuesta inesperada.",
+    L"Escribe una contraseña sin saltos de línea.",
+    L"Sesión guardada · Estado no disponible",
+    L"Tiempo de sesión agotado",
 };
 
-const wchar_t** g_table = kEnglish;
+std::atomic<const wchar_t**> g_table{kEnglish};
 
 bool SystemPrefersSpanish() {
     wchar_t locale[LOCALE_NAME_MAX_LENGTH] = L"";
@@ -81,7 +90,7 @@ void SetLanguage(Lang lang) {
 }
 
 const wchar_t* T(Str id) {
-    return g_table[static_cast<size_t>(id)];
+    return g_table.load()[static_cast<size_t>(id)];
 }
 
 }  // namespace nauta

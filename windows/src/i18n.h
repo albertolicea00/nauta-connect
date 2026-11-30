@@ -27,6 +27,10 @@ enum class Str {
     kCancel,
     kAppName,
     kMissingCredentials,
+    kCliUnavailable,
+    kInvalidPassword,
+    kStatusUnknown,
+    kStatusExhausted,
     kCount,
 };
 

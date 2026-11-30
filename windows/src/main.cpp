@@ -5,12 +5,15 @@
 // message window, so the tray never freezes.
 #include <windows.h>
 
+#include <algorithm>
+#include <chrono>
 #include <memory>
 #include <optional>
 #include <string>
 #include <thread>
 
 #include "../res/resource.h"
+#include "cli_client.h"
 #include "credentials.h"
 #include "flyout.h"
 #include "i18n.h"
@@ -34,25 +37,28 @@ constexpr int IDM_REFRESH = 103;
 constexpr int IDM_SETTINGS = 104;
 constexpr int IDM_EXIT = 105;
 
-enum class Op { kLogin, kLogout, kTimeLeft };
+enum class Op { kLogin, kLogout, kStatus };
 enum class State { kDisconnected, kConnecting, kConnected, kDisconnecting };
 
 struct OpResult {
     Op op;
     bool ok = false;
     std::string error;
-    PortalSession session;  // valid for successful kLogin
-    std::string time_left;  // valid for successful kTimeLeft
+    std::optional<CliStatus> status;
 };
 
 HINSTANCE g_instance;
 HWND g_hwnd;
 TrayIcon g_tray;
 Flyout g_flyout;
-PortalClient g_client;
+CliClient g_client;
 
 State g_state = State::kDisconnected;
-std::optional<PortalSession> g_session;
+std::optional<PortalSession> g_legacy;
+std::optional<CliStatus> g_status;
+bool g_status_pending = false;
+unsigned g_ticks = 0;
+std::chrono::steady_clock::time_point g_status_at;
 std::wstring g_time_left;
 
 std::wstring Widen(const std::string& utf8) {
@@ -65,8 +71,19 @@ std::wstring Widen(const std::string& utf8) {
 }
 
 std::wstring FormatElapsed() {
-    if (!g_session) return L"0:00:00";
-    const long long total = static_cast<long long>(std::time(nullptr) - g_session->login_time);
+    long long total = 0;
+    if (g_status && g_status->state != CliStatus::State::kInactive) {
+        if (!g_status->elapsed_seconds) return {};
+        total = *g_status->elapsed_seconds;
+        if (g_status->state == CliStatus::State::kActive) {
+            total += std::chrono::duration_cast<std::chrono::seconds>(
+                std::chrono::steady_clock::now() - g_status_at).count();
+        }
+    } else if (g_legacy) {
+        total = std::max(0LL, static_cast<long long>(std::time(nullptr) - g_legacy->login_time));
+    } else {
+        return {};
+    }
     wchar_t buffer[32];
     swprintf_s(buffer, L"%lld:%02lld:%02lld", total / 3600, (total % 3600) / 60, total % 60);
     return buffer;
@@ -75,6 +92,8 @@ std::wstring FormatElapsed() {
 std::wstring StatusLine() {
     switch (g_state) {
         case State::kConnected:
+            if (g_status && g_status->state == CliStatus::State::kUnknown) return T(Str::kStatusUnknown);
+            if (g_status && g_status->state == CliStatus::State::kExhausted) return T(Str::kStatusExhausted);
             return T(Str::kStatusConnected);
         case State::kDisconnected:
             return T(Str::kStatusDisconnected);
@@ -91,11 +110,12 @@ void PostResult(std::unique_ptr<OpResult> result) {
 }
 
 void RefreshUi() {
-    const bool busy = g_state == State::kConnecting || g_state == State::kDisconnecting;
+    const bool busy = g_status_pending || g_state == State::kConnecting || g_state == State::kDisconnecting;
 
     std::wstring tooltip = L"NautaConnect — " + StatusLine();
     if (g_state == State::kConnected) {
-        tooltip += L" " + FormatElapsed();
+        const auto elapsed = FormatElapsed();
+        if (!elapsed.empty()) tooltip += L" " + elapsed;
     }
     g_tray.SetTooltip(tooltip);
 
@@ -112,14 +132,14 @@ void ShowError(const std::wstring& message) {
     MessageBoxW(g_hwnd, message.c_str(), T(Str::kAppName), MB_OK | MB_ICONWARNING | MB_SETFOREGROUND);
 }
 
-void StartTimeLeftQuery() {
-    if (!g_session) return;
-    const PortalSession session = *g_session;
-    std::thread([session] {
+void StartStatusQuery() {
+    if (g_status_pending || g_state == State::kConnecting || g_state == State::kDisconnecting) return;
+    g_status_pending = true;
+    std::thread([] {
         auto result = std::make_unique<OpResult>();
-        result->op = Op::kTimeLeft;
+        result->op = Op::kStatus;
         try {
-            result->time_left = g_client.QueryTimeLeft(session);
+            result->status = g_client.Status();
             result->ok = true;
         } catch (const std::exception& e) {
             result->error = e.what();
@@ -145,7 +165,7 @@ void StartConnect() {
         auto result = std::make_unique<OpResult>();
         result->op = Op::kLogin;
         try {
-            result->session = g_client.Login(username, pass);
+            g_client.Login(username, pass);
             result->ok = true;
         } catch (const std::exception& e) {
             result->error = e.what();
@@ -155,20 +175,22 @@ void StartConnect() {
 }
 
 void StartDisconnect() {
-    if (!g_session) {
-        g_state = State::kDisconnected;
-        RefreshUi();
-        return;
-    }
     g_state = State::kDisconnecting;
     RefreshUi();
 
-    const PortalSession session = *g_session;
-    std::thread([session] {
+    // Older builds stored a tray-only session. Let users close it after upgrading.
+    const auto legacy = (!g_status || g_status->state == CliStatus::State::kInactive) ?
+        g_legacy : std::nullopt;
+    std::thread([legacy] {
         auto result = std::make_unique<OpResult>();
         result->op = Op::kLogout;
         try {
-            g_client.Logout(session);
+            if (legacy) {
+                PortalClient().Logout(*legacy);
+                SessionStore::ClearSession();
+            } else {
+                g_client.Logout();
+            }
             result->ok = true;
         } catch (const std::exception& e) {
             result->error = e.what();
@@ -181,33 +203,33 @@ void HandleOpResult(OpResult* raw) {
     std::unique_ptr<OpResult> result(raw);
     switch (result->op) {
         case Op::kLogin:
-            if (result->ok) {
-                g_session = result->session;
-                SessionStore::SaveSession(result->session);
-                g_state = State::kConnected;
-                SetTimer(g_hwnd, kTimerId, 1000, nullptr);
-                StartTimeLeftQuery();
-            } else {
-                g_state = State::kDisconnected;
-                ShowError(Widen(result->error));
-            }
+            g_state = result->ok ? State::kConnected : State::kDisconnected;
+            if (!result->ok) ShowError(Widen(result->error));
+            StartStatusQuery();
             break;
         case Op::kLogout:
             if (result->ok) {
-                g_session.reset();
-                SessionStore::ClearSession();
+                if (!g_status || g_status->state == CliStatus::State::kInactive) g_legacy.reset();
+                g_status.reset();
                 g_time_left.clear();
-                g_state = State::kDisconnected;
-                KillTimer(g_hwnd, kTimerId);
+                g_state = g_legacy ? State::kConnected : State::kDisconnected;
             } else {
-                // Keep the session: dropping it would strand the user logged in.
                 g_state = State::kConnected;
                 ShowError(Widen(result->error));
             }
+            StartStatusQuery();
             break;
-        case Op::kTimeLeft:
-            if (result->ok) {
-                g_time_left = Widen(result->time_left);
+        case Op::kStatus:
+            g_status_pending = false;
+            if (result->status) {
+                g_status = *result->status;
+                g_status_at = std::chrono::steady_clock::now();
+                g_time_left = Widen(g_status->remaining);
+                g_state = g_status->state != CliStatus::State::kInactive || g_legacy ?
+                    State::kConnected : State::kDisconnected;
+            } else if (g_status && g_status->state != CliStatus::State::kInactive) {
+                g_status->state = CliStatus::State::kUnknown;
+                g_time_left.clear();
             }
             break;
     }
@@ -219,7 +241,8 @@ void ShowContextMenu() {
 
     std::wstring status = StatusLine();
     if (g_state == State::kConnected) {
-        status += L" — " + FormatElapsed();
+        const auto elapsed = FormatElapsed();
+        if (!elapsed.empty()) status += L" — " + elapsed;
     }
     AppendMenuW(menu, MF_STRING | MF_GRAYED, IDM_STATUS, status.c_str());
     if (g_state == State::kConnected) {
@@ -227,11 +250,11 @@ void ShowContextMenu() {
                             (g_time_left.empty() ? L"—" : g_time_left.c_str());
         AppendMenuW(menu, MF_STRING | MF_GRAYED, IDM_TIMELEFT, left.c_str());
         AppendMenuW(menu, MF_SEPARATOR, 0, nullptr);
-        AppendMenuW(menu, MF_STRING, IDM_TOGGLE, T(Str::kDisconnect));
+        AppendMenuW(menu, MF_STRING | (g_status_pending ? MF_GRAYED : 0u), IDM_TOGGLE, T(Str::kDisconnect));
         AppendMenuW(menu, MF_STRING, IDM_REFRESH, T(Str::kRefreshTimeLeft));
     } else {
         AppendMenuW(menu, MF_SEPARATOR, 0, nullptr);
-        const UINT flags = MF_STRING | (g_state == State::kDisconnected ? 0u : MF_GRAYED);
+        const UINT flags = MF_STRING | (g_state == State::kDisconnected && !g_status_pending ? 0u : MF_GRAYED);
         AppendMenuW(menu, flags, IDM_TOGGLE, T(Str::kConnect));
     }
     AppendMenuW(menu, MF_SEPARATOR, 0, nullptr);
@@ -248,6 +271,7 @@ void ShowContextMenu() {
 }
 
 void ToggleConnection() {
+    if (g_status_pending) return;
     if (g_state == State::kConnected) {
         StartDisconnect();
     } else if (g_state == State::kDisconnected) {
@@ -286,7 +310,7 @@ LRESULT CALLBACK WndProc(HWND hwnd, UINT msg, WPARAM wp, LPARAM lp) {
                     ToggleConnection();
                     break;
                 case IDM_REFRESH:
-                    StartTimeLeftQuery();
+                    StartStatusQuery();
                     break;
                 case IDM_SETTINGS:
                     if (ShowSettingsDialog(g_instance, hwnd)) {
@@ -300,6 +324,7 @@ LRESULT CALLBACK WndProc(HWND hwnd, UINT msg, WPARAM wp, LPARAM lp) {
             return 0;
         case WM_TIMER:
             if (wp == kTimerId) {
+                if (++g_ticks % 15 == 0) StartStatusQuery();
                 RefreshUi();
             }
             return 0;
@@ -335,13 +360,10 @@ int Run(HINSTANCE instance) {
     g_tray.Add(g_hwnd, icon, L"NautaConnect");
     g_flyout.Create(instance, g_hwnd);
 
-    // Restore a session persisted by a previous run: logout must survive restarts.
-    if (auto session = SessionStore::LoadSession()) {
-        g_session = *session;
-        g_state = State::kConnected;
-        SetTimer(g_hwnd, kTimerId, 1000, nullptr);
-        StartTimeLeftQuery();
-    }
+    g_legacy = SessionStore::LoadSession();
+    if (g_legacy) g_state = State::kConnected;
+    SetTimer(g_hwnd, kTimerId, 1000, nullptr);
+    StartStatusQuery();
     RefreshUi();
 
     MSG msg;

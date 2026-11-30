@@ -20,8 +20,8 @@ NautaConnect is an unofficial client. Report vulnerabilities in the Nauta portal
 ### Windows
 
 - Your Nauta password is stored exclusively in the **Windows Credential Manager** (generic credential `NautaConnect`). It never touches INI files, the registry, or logs.
-- The username, session tokens (`CSRFHW`, `ATTRIBUTE_UUID`), language and login timestamp are stored in `%APPDATA%\NautaConnect\`. Session tokens are only valid for a single portal session.
-- All portal traffic goes over HTTPS to `secure.etecsa.net:8443` through WinHTTP using the system TLS stack. Certificate validation is **never** disabled.
+- The username and language are stored in `%APPDATA%\NautaConnect\`. The bundled CLI stores current session tokens and the login timestamp under `%LOCALAPPDATA%` and receives the password through standard input.
+- All portal traffic goes over HTTPS to `secure.etecsa.net:8443` through the bundled CLI. Legacy logout uses WinHTTP. Certificate validation is **never** disabled.
 - The app talks only to the ETECSA portal. No telemetry, no analytics, no third-party servers.
 
 ### Browser extension

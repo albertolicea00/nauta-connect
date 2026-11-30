@@ -26,13 +26,13 @@ If you use the internet in Cuba, you know the ritual: open the ETECSA captive po
 - ⌛ **Remaining time at a glance** — queries your account's leftover hours directly from the portal.
 - 🔐 **Your password stays in the Windows Credential Manager** — never in plain text files, never logged.
 - 🌐 **Español e inglés** — the app speaks both, switch anytime in Settings.
-- 🪶 **A single tiny .exe** — pure Win32 + WinHTTP, zero dependencies, no .NET, no Electron, no installer bloat. Runs happily on that Windows 7 machine from 2011.
+- 🪶 **Native and portable** — a Win32 tray app and its bundled Go CLI. Extract both executables into the same folder.
 
 > Works with **Nauta Hogar** and **Nauta WiFi** accounts on any ETECSA network that authenticates through [secure.etecsa.net](https://secure.etecsa.net:8443/).
 
 ## Install
 
-1. Download the `nautaconnect-exe` artifact from a tagged Windows CI run. Extract `nautaconnect.exe.zip` to get the executable. For a local build, see [SPECS.md](SPECS.md).
+1. Download the `nautaconnect-exe` artifact from a tagged Windows CI run. Extract `nautaconnect.exe.zip` and keep `nautaconnect.exe` and `nauta.exe` together. The tray app uses the bundled CLI and shares its session with terminal commands. For a local build, see [SPECS.md](SPECS.md).
 2. Put it anywhere (it's portable) and run it.
 3. Right-click the ⤳ tray icon → **Settings…**, enter your `usuario@nauta.com.cu` credentials, done.
 

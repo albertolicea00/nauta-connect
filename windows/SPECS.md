@@ -4,16 +4,17 @@ Native system-tray client for the ETECSA Nauta captive portal (`https://secure.e
 
 ## 1. Requirements
 
-- Runtime: Windows 7 SP1 or newer (x86/x64). Single portable `.exe`, no runtime dependencies.
-- Build: CMake 3.16+ and a C++17 compiler. MSVC (Visual Studio 2019+) is the reference toolchain; MinGW-w64 also works.
+- Runtime: Windows 10 or newer. Keep the native tray app and its bundled `nauta.exe` in the same directory.
+- Build: CMake 3.16+, Go 1.25+, and a C++17 compiler. MSVC (Visual Studio 2019+) is the reference toolchain; MinGW-w64 also works.
 
 ## 2. Architecture
 
-Pure Win32 + WinHTTP. No frameworks. One process, one hidden message window, one worker thread per network operation.
+The Win32 tray uses the bundled Go CLI for login, status and logout. A worker thread runs each operation and sends the result to the hidden message window. The app passes passwords over a child stdin pipe. The WinHTTP client remains available to close a session persisted by an older build.
 
 ```
 src/
   main.cpp           WinMain, message loop, app state machine, worker-thread dispatch
+  cli_client.{h,cpp}    Bundled CLI process bridge
   tray.{h,cpp}       Shell_NotifyIcon wrapper: icon, tooltip, context menu
   flyout.{h,cpp}     Left-click popup window: status, timers, buttons
   settings_dlg.{h,cpp} Credentials + language dialog (resource-based)
@@ -80,7 +81,7 @@ Response body contains the remaining time as `HH:MM:SS` (hours may exceed 2 digi
 
 ### 3.5 Session persistence
 
-`{username, CSRFHW, wlanuserip, ATTRIBUTE_UUID, loginTime}` is written to `%APPDATA%\NautaConnect\session.ini` immediately after a successful login, so **logout survives app restarts and crashes** — the core promise of the app.
+`{username, CSRFHW, wlanuserip, ATTRIBUTE_UUID, loginTime}` is persisted by the bundled CLI in the shared local session file. The tray can also close a session stored by an older build in `%APPDATA%\NautaConnect\session.ini`.
 
 ### 3.6 Network detection
 
@@ -92,7 +93,7 @@ Before connecting, the client probes `GET /` with a short timeout. Unreachable p
 |---|---|
 | Password | Windows Credential Manager, generic credential `NautaConnect` |
 | Username, language | `%APPDATA%\NautaConnect\settings.ini` |
-| Session tokens | `%APPDATA%\NautaConnect\session.ini` |
+| Current session tokens | Shared Go CLI session file under `%LOCALAPPDATA%` |
 
 TLS certificate validation is never disabled. See [SECURITY.md](../SECURITY.md).
 
@@ -105,7 +106,7 @@ UI is bilingual Spanish/English via the in-code string table in `i18n.{h,cpp}`. 
 ```sh
 cmake -B build
 cmake --build build --config Release
-# → build/Release/nautaconnect.exe (MSVC) or build/nautaconnect.exe (MinGW)
+# → nautaconnect.exe and nauta.exe in build/Release (MSVC) or build (MinGW)
 ```
 
 On a non-Windows host only the portable parser tests are configured (the Win32 app target is skipped), which is how CI on the repo's macOS/Linux contributors and the test job work:

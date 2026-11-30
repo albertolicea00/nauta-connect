@@ -13,14 +13,22 @@ jobs:
     runs-on: windows-latest
     steps:
       - uses: actions/checkout@v4
+      - uses: actions/setup-go@v5
+        with:
+          go-version-file: cli/go.mod
+          cache-dependency-path: cli/go.sum
       - name: Configure
         run: cmake -B build
       - name: Build
         run: cmake --build build --config Release
       - name: Test
         run: .\build\Release\test_parse.exe tests/fixtures
+      - name: Test bundled CLI bridge
+        run: |
+          $env:LOCALAPPDATA = Join-Path $env:RUNNER_TEMP ([guid]::NewGuid().ToString())
+          .\build\Release\test_cli.exe
       - name: Package executable
-        run: Compress-Archive -Path build/Release/nautaconnect.exe, ../LICENSE -DestinationPath build/Release/nautaconnect.exe.zip
+        run: Compress-Archive -Path build/Release/nautaconnect.exe, build/Release/nauta.exe, ../LICENSE -DestinationPath build/Release/nautaconnect.exe.zip
       - name: Upload artifact
         uses: actions/upload-artifact@v4
         with:
