@@ -10,8 +10,9 @@ public enum KeychainHelper {
     public static func savePassword(_ password: String, account: String) -> Bool {
         let data = Data(password.utf8)
         var query = baseQuery(account: account)
-        // Replace any existing item for this account.
-        SecItemDelete(query as CFDictionary)
+        let attributes = [kSecValueData as String: data]
+        let status = SecItemUpdate(query as CFDictionary, attributes as CFDictionary)
+        guard status == errSecItemNotFound else { return status == errSecSuccess }
         query[kSecValueData as String] = data
         return SecItemAdd(query as CFDictionary, nil) == errSecSuccess
     }
@@ -30,7 +31,8 @@ public enum KeychainHelper {
 
     @discardableResult
     public static func deletePassword(account: String) -> Bool {
-        SecItemDelete(baseQuery(account: account) as CFDictionary) == errSecSuccess
+        let status = SecItemDelete(baseQuery(account: account) as CFDictionary)
+        return status == errSecSuccess || status == errSecItemNotFound
     }
 
     private static func baseQuery(account: String) -> [String: Any] {

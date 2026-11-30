@@ -8,11 +8,14 @@ final class SettingsWindowController: NSWindowController, NSWindowDelegate {
     private let passwordField = NSSecureTextField()
     private let languagePopup = NSPopUpButton()
     private let launchAtLoginCheckbox = NSButton(checkboxWithTitle: "", target: nil, action: nil)
+    private let showElapsedCheckbox = NSButton(checkboxWithTitle: "", target: nil, action: nil)
+    private let forgetCheckbox = NSButton(checkboxWithTitle: "", target: nil, action: nil)
     private let store = SessionStore.shared
+    var onSave: (() -> Void)?
 
     convenience init() {
         let window = NSWindow(
-            contentRect: NSRect(x: 0, y: 0, width: 360, height: 190),
+            contentRect: NSRect(x: 0, y: 0, width: 430, height: 275),
             styleMask: [.titled, .closable],
             backing: .buffered,
             defer: false
@@ -33,6 +36,11 @@ final class SettingsWindowController: NSWindowController, NSWindowDelegate {
         let passwordLabel = label(L10n.t(.passwordLabel))
         let languageLabel = label(L10n.t(.languageLabel))
 
+        usernameField.setAccessibilityLabel(L10n.t(.usernameLabel))
+        passwordField.setAccessibilityLabel(L10n.t(.passwordLabel))
+        languagePopup.setAccessibilityLabel(L10n.t(.languageLabel))
+        showElapsedCheckbox.title = L10n.t(.showElapsed)
+        forgetCheckbox.title = L10n.t(.forgetPassword)
         usernameField.placeholderString = L10n.t(.usernamePlaceholder)
         languagePopup.addItems(withTitles: Language.allCases.map(\.displayName))
 
@@ -49,7 +57,9 @@ final class SettingsWindowController: NSWindowController, NSWindowDelegate {
         let grid = NSGridView(views: [
             [usernameLabel, usernameField],
             [passwordLabel, passwordField],
+            [NSGridCell.emptyContentView, forgetCheckbox],
             [languageLabel, languagePopup],
+            [NSGridCell.emptyContentView, showElapsedCheckbox],
             [NSGridCell.emptyContentView, launchAtLoginCheckbox],
             [NSGridCell.emptyContentView, saveButton],
         ])
@@ -78,41 +88,75 @@ final class SettingsWindowController: NSWindowController, NSWindowDelegate {
     private func loadValues() {
         usernameField.stringValue = store.username
         if !store.username.isEmpty,
-           let password = KeychainHelper.loadPassword(account: store.username) {
-            passwordField.stringValue = password
+           KeychainHelper.loadPassword(account: store.username) != nil {
+            passwordField.placeholderString = L10n.t(.passwordStored)
+        } else {
+            forgetCheckbox.isEnabled = false
         }
+        showElapsedCheckbox.state = store.showElapsed ? .on : .off
         languagePopup.selectItem(at: Language.allCases.firstIndex(of: store.language) ?? 0)
         if #available(macOS 13.0, *) {
-            launchAtLoginCheckbox.state = SMAppService.mainApp.status == .enabled ? .on : .off
+            let status = SMAppService.mainApp.status
+            launchAtLoginCheckbox.state = (status == .enabled || status == .requiresApproval) ? .on : .off
         }
     }
 
     @objc private func save() {
         let username = usernameField.stringValue.trimmingCharacters(in: .whitespaces)
-        store.username = username
-        if !username.isEmpty, !passwordField.stringValue.isEmpty {
-            KeychainHelper.savePassword(passwordField.stringValue, account: username)
+        let password = passwordField.stringValue
+        guard !password.contains("\n"), !password.contains("\r") else {
+            showError(.invalidPassword)
+            return
+        }
+        if forgetCheckbox.state == .on {
+            guard KeychainHelper.deletePassword(account: store.username) else {
+                showError(.keychainError)
+                return
+            }
+        }
+        if !password.isEmpty {
+            guard !username.isEmpty else {
+                window?.makeFirstResponder(usernameField)
+                return
+            }
+            guard KeychainHelper.savePassword(password, account: username) else {
+                showError(.keychainError)
+                return
+            }
         }
 
+        store.username = username
+        store.showElapsed = showElapsedCheckbox.state == .on
         let language = Language.allCases[languagePopup.indexOfSelectedItem]
         store.language = language
         L10n.language = language
+        onSave?()
 
         if #available(macOS 13.0, *) {
-            // Best effort: registration fails outside a proper .app bundle (e.g. swift run).
             do {
-                if launchAtLoginCheckbox.state == .on {
+                let status = SMAppService.mainApp.status
+                let enabled = status == .enabled || status == .requiresApproval
+                if launchAtLoginCheckbox.state == .on && !enabled {
                     try SMAppService.mainApp.register()
-                } else {
+                } else if launchAtLoginCheckbox.state == .off && enabled {
                     try SMAppService.mainApp.unregister()
                 }
             } catch {
-                NSLog("Launch at login toggle failed: \(error.localizedDescription)")
+                showError(.launchError)
+                return
             }
         }
 
         // Language may have changed; rebuild the window next time it opens.
         close()
+    }
+
+    private func showError(_ key: L10n.Key) {
+        guard let window else { return }
+        let alert = NSAlert()
+        alert.alertStyle = .warning
+        alert.messageText = L10n.t(key)
+        alert.beginSheetModal(for: window)
     }
 
     func windowWillClose(_ notification: Notification) {

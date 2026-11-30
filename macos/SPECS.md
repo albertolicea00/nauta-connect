@@ -5,8 +5,8 @@ Native menu bar client for the ETECSA Nauta captive portal (`https://secure.etec
 ## 1. Requirements
 
 - macOS 12.0+ (Monterey). Launch-at-login uses `SMAppService` and is only offered on macOS 13+.
-- Build: Swift 5.7+ toolchain (Xcode 14+ or Command Line Tools).
-- Runtime dependencies: none. AppKit + Foundation + Security only.
+- Build: Swift 5.7+ toolchain (Xcode 14+ or Command Line Tools) and Go 1.25+.
+- The bundle includes the native app and the Go CLI for the build machine’s architecture.
 
 ## 2. Architecture
 
@@ -14,21 +14,21 @@ SwiftPM package with three targets:
 
 | Target | Kind | Contents |
 |---|---|---|
-| `NautaConnectCore` | library | Portal protocol client, HTML parsing, session persistence, Keychain, localization table. No AppKit. |
+| `NautaConnectCore` | library | CLI process bridge, preferences, Keychain, localization, and legacy session support. |
 | `NautaConnect` | executable | AppKit UI: `NSStatusItem`, menu, settings window, menu bar icon drawing. |
-| `NautaConnectCoreTests` | tests | Parser unit tests against anonymized portal HTML fixtures. |
+| `NautaConnectCoreTests` | tests | CLI bridge tests and legacy parser tests against anonymized fixtures. |
 
 ```
 Sources/
-  NautaConnectCore/     PortalParser, PortalClient, SessionStore, KeychainHelper, L10n
+  NautaConnectCore/     CLIClient, PortalParser, PortalClient, SessionStore, KeychainHelper, L10n
   NautaConnect/         main, AppDelegate, StatusItemController, MenuBarIcon, SettingsWindowController
 Tests/
-  NautaConnectCoreTests/  PortalParserTests + Fixtures/
+  NautaConnectCoreTests/  CLIClientTests, PortalParserTests + Fixtures/
 scripts/                build-app.sh (bundles .app), make-icons.sh (SVG → .icns)
 assets/                 icon.svg, app-icon-macos.svg, AppIcon.icns
 ```
 
-The app is an `LSUIElement` (no Dock icon). All UI hangs off an `NSStatusItem`; when connected, the item title shows the elapsed session time (`H:MM:SS`) updated every second.
+The app is an `LSUIElement` (no Dock icon). The `NSStatusItem` provides the menu and the optional elapsed-time title. The UI polls the bundled `Contents/Helpers/nauta` for shared session status every 15 seconds and runs login and logout asynchronously. Login passes the password through standard input. Settings opens in a separate AppKit window.
 
 ## 3. ETECSA portal protocol
 
@@ -94,18 +94,19 @@ Response body is (or contains) the remaining time as `HH:MM:SS` (hours may excee
 
 ### 3.5 Session persistence
 
-`{username, CSRFHW, wlanuserip, ATTRIBUTE_UUID, loginDate}` is persisted (UserDefaults, JSON-encoded) immediately after a successful login, so **logout survives app restarts and crashes** — the core promise of the app.
+The Go CLI saves the shared session after login so logout survives app and CLI restarts. A session saved in UserDefaults by an earlier macOS build can be disconnected through the menu when the CLI has no session.
 
 ### 3.6 Network detection
 
-Before connecting, the client probes `GET /` with a short timeout. Unreachable portal ⇒ "Not on a Nauta network" state; connect is disabled.
+Login starts by fetching the portal page. If an existing session cannot be verified, the menu shows that its status is unavailable and keeps the disconnect action accessible.
 
 ## 4. Storage & security
 
 | Data | Where |
 |---|---|
 | Password | macOS Keychain, service `com.nautaconnect.macos`, account = username |
-| Username, language, session tokens | UserDefaults (`com.nautaconnect.macos` domain) |
+| Username, language, timer visibility | UserDefaults (`com.nautaconnect.macos` domain) |
+| Current portal session | Shared Go CLI state file |
 
 TLS certificate validation is never disabled. See [SECURITY.md](../SECURITY.md).
 
@@ -117,8 +118,9 @@ UI is bilingual Spanish/English via the in-code `L10n` table (`NautaConnectCore/
 
 ```sh
 swift build                 # debug build
-swift test                  # parser unit tests
-./scripts/build-app.sh      # release build → dist/NautaConnect.app (ad-hoc signed)
+swift test                  # CLI bridge and parser tests
+./scripts/build-app.sh      # release bundle with the Go CLI, ad-hoc signed
+open dist/NautaConnect.app
 ```
 
 Icons are pre-generated and committed. To regenerate from the SVG sources (requires `librsvg`: `brew install librsvg`):

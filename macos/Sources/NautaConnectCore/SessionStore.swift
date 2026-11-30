@@ -1,7 +1,6 @@
 import Foundation
 
-/// Persists everything except the password (that lives in the Keychain).
-/// Keeping the session on disk is what makes logout survive app restarts.
+/// Stores app preferences and supports closing sessions saved by older builds.
 public final class SessionStore {
     public static let shared = SessionStore()
 
@@ -10,6 +9,7 @@ public final class SessionStore {
         static let session = "portalSession"
         static let username = "username"
         static let language = "language"
+        static let showElapsed = "showElapsed"
     }
 
     public init(defaults: UserDefaults = .standard) {
@@ -37,6 +37,11 @@ public final class SessionStore {
     public var username: String {
         get { defaults.string(forKey: Keys.username) ?? "" }
         set { defaults.set(newValue, forKey: Keys.username) }
+    }
+
+    public var showElapsed: Bool {
+        get { defaults.object(forKey: Keys.showElapsed) as? Bool ?? true }
+        set { defaults.set(newValue, forKey: Keys.showElapsed) }
     }
 
     public var language: Language {

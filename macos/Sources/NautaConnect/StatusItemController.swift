@@ -1,199 +1,177 @@
 import AppKit
 import NautaConnectCore
 
-/// Owns the NSStatusItem: icon, elapsed-time title, and the dropdown menu
-/// with connect/disconnect actions.
+/// Presents the shared CLI session as a native status menu.
 final class StatusItemController: NSObject, NSMenuDelegate {
-    private enum State {
-        case disconnected
-        case connecting
-        case connected
-        case disconnecting
-    }
-
     private let statusItem = NSStatusBar.system.statusItem(withLength: NSStatusItem.variableLength)
-    private let client = PortalClient()
+    private let client = CLIClient()
     private let store = SessionStore.shared
     private var settingsController: SettingsWindowController?
-
-    private var state: State = .disconnected
-    private var timeLeft: String?
+    private var status: CLIStatus?
+    private var sampledAt = Date()
+    private var refreshing = false
+    private var working = false
+    private var unavailable = false
+    private var lastRefresh = Date.distantPast
     private var timer: Timer?
 
     override init() {
         super.init()
-
         statusItem.button?.image = MenuBarIcon.image()
         statusItem.button?.imagePosition = .imageLeading
-
         let menu = NSMenu()
         menu.delegate = self
         statusItem.menu = menu
 
-        // Restore a session persisted by a previous run: logout must survive restarts.
-        if store.session != nil {
-            state = .connected
-            startElapsedTimer()
-            refreshTimeLeft()
+        let timer = Timer(timeInterval: 1, repeats: true) { [weak self] _ in
+            self?.updateButton()
+            self?.refreshIfNeeded()
         }
+        RunLoop.main.add(timer, forMode: .common)
+        self.timer = timer
         updateButton()
+        refreshIfNeeded()
     }
-
-    // MARK: - Menu
 
     func menuNeedsUpdate(_ menu: NSMenu) {
         menu.removeAllItems()
-
-        menu.addItem(disabledItem(statusLine()))
-        if state == .connected {
-            menu.addItem(disabledItem("\(L10n.t(.timeLeft)): \(timeLeft ?? "—")"))
-            menu.addItem(makeItem(L10n.t(.refreshTimeLeft), action: #selector(refreshTimeLeftAction)))
+        menu.addItem(disabled(statusLine))
+        if let status, status.status != .inactive {
+            if let user = status.username { menu.addItem(disabled(user)) }
+            let elapsed = formattedElapsed ?? "—"
+            menu.addItem(disabled("\(L10n.t(.sessionTime)): \(elapsed)"))
+            menu.addItem(disabled("\(L10n.t(.timeLeft)): \(status.remaining ?? "—")"))
+            menu.addItem(item(.refreshTimeLeft, #selector(refreshAction)))
         }
         menu.addItem(.separator())
-
-        switch state {
-        case .disconnected:
-            menu.addItem(makeItem(L10n.t(.connect), action: #selector(connectAction), key: "c"))
-        case .connected:
-            menu.addItem(makeItem(L10n.t(.disconnect), action: #selector(disconnectAction), key: "d"))
-        case .connecting, .disconnecting:
-            menu.addItem(disabledItem(L10n.t(.statusWorking)))
+        if working || refreshing {
+            menu.addItem(disabled(L10n.t(.statusWorking)))
+        } else if unavailable {
+            menu.addItem(item(.refreshTimeLeft, #selector(refreshAction)))
+        } else if store.session != nil || (status != nil && status?.status != .inactive) {
+            menu.addItem(item(.disconnect, #selector(disconnectAction)))
+        } else {
+            menu.addItem(item(.connect, #selector(connectAction)))
         }
-
         menu.addItem(.separator())
-        menu.addItem(makeItem(L10n.t(.settings), action: #selector(openSettings), key: ","))
-        menu.addItem(.separator())
-        menu.addItem(makeItem(L10n.t(.quit), action: #selector(quit), key: "q"))
+        menu.addItem(item(.settings, #selector(openSettings), key: ","))
+        menu.addItem(item(.quit, #selector(quit), key: "q"))
+        refreshIfNeeded()
     }
 
-    private func statusLine() -> String {
-        switch state {
-        case .connected:
-            return "\(L10n.t(.statusConnected)) — \(formattedElapsed())"
-        case .disconnected:
-            return L10n.t(.statusDisconnected)
-        case .connecting, .disconnecting:
-            return L10n.t(.statusWorking)
+    private var statusLine: String {
+        if working || (status == nil && refreshing) { return L10n.t(.statusWorking) }
+        if unavailable { return L10n.t(.cliUnavailable) }
+        switch status?.status {
+        case .active: return L10n.t(.statusConnected)
+        case .exhausted: return L10n.t(.statusExhausted)
+        case .unknown: return L10n.t(.statusUnknown)
+        default: return L10n.t(store.session == nil ? .statusDisconnected : .legacySession)
         }
     }
 
-    private func makeItem(_ title: String, action: Selector, key: String = "") -> NSMenuItem {
-        let item = NSMenuItem(title: title, action: action, keyEquivalent: key)
+    private func item(_ key: L10n.Key, _ action: Selector, key shortcut: String = "") -> NSMenuItem {
+        let item = NSMenuItem(title: L10n.t(key), action: action, keyEquivalent: shortcut)
         item.target = self
         return item
     }
 
-    private func disabledItem(_ title: String) -> NSMenuItem {
+    private func disabled(_ title: String) -> NSMenuItem {
         let item = NSMenuItem(title: title, action: nil, keyEquivalent: "")
         item.isEnabled = false
         return item
     }
 
-    // MARK: - Actions
-
     @objc private func connectAction() {
+        guard !working, !refreshing else { return }
         let username = store.username
         guard !username.isEmpty,
               let password = KeychainHelper.loadPassword(account: username), !password.isEmpty else {
-            showError(L10n.t(.missingCredentials))
             openSettings()
             return
         }
-
-        state = .connecting
-        updateButton()
-        Task { @MainActor in
-            do {
-                let session = try await client.login(username: username, password: password)
-                store.session = session
-                state = .connected
-                startElapsedTimer()
-                refreshTimeLeft()
-            } catch {
-                state = .disconnected
-                showError(error.localizedDescription)
-            }
-            updateButton()
+        perform {
+            try await self.client.login(username: username, password: password, language: L10n.language)
         }
     }
 
     @objc private func disconnectAction() {
-        guard let session = store.session else {
-            state = .disconnected
-            updateButton()
-            return
+        guard !working, !refreshing else { return }
+        perform {
+            if self.status?.status == .inactive, let legacy = self.store.session {
+                try await PortalClient().logout(legacy)
+                self.store.session = nil
+            } else {
+                try await self.client.logout(language: L10n.language)
+            }
         }
-        state = .disconnecting
+    }
+
+    private func perform(_ operation: @escaping () async throws -> Void) {
+        working = true
         updateButton()
         Task { @MainActor in
             do {
-                try await client.logout(session)
-                store.session = nil
-                state = .disconnected
-                stopElapsedTimer()
-                timeLeft = nil
+                try await operation()
             } catch {
-                // Keep the session: dropping it would strand the user logged in.
-                state = .connected
                 showError(error.localizedDescription)
             }
+            working = false
+            refresh()
+        }
+    }
+
+    @objc private func refreshAction() { refresh() }
+
+    private func refreshIfNeeded() {
+        if Date().timeIntervalSince(lastRefresh) >= 15 { refresh() }
+    }
+
+    private func refresh() {
+        guard !refreshing, !working else { return }
+        refreshing = true
+        lastRefresh = Date()
+        Task { @MainActor in
+            do {
+                status = try await client.status(language: L10n.language)
+                sampledAt = Date()
+                unavailable = false
+            } catch {
+                unavailable = true
+            }
+            refreshing = false
             updateButton()
         }
     }
 
-    @objc private func refreshTimeLeftAction() {
-        refreshTimeLeft()
-    }
-
     @objc private func openSettings() {
-        if settingsController == nil {
-            settingsController = SettingsWindowController()
+        if let existing = settingsController, existing.window?.isVisible == true {
+            existing.window?.makeKeyAndOrderFront(nil)
+        } else {
+            let controller = SettingsWindowController()
+            controller.onSave = { [weak self] in self?.updateButton() }
+            settingsController = controller
+            controller.showWindow(nil)
+            controller.window?.makeKeyAndOrderFront(nil)
         }
-        settingsController?.showWindow(nil)
         NSApp.activate(ignoringOtherApps: true)
     }
 
-    @objc private func quit() {
-        NSApp.terminate(nil)
-    }
+    @objc private func quit() { NSApp.terminate(nil) }
 
-    // MARK: - Time left
-
-    private func refreshTimeLeft() {
-        guard let session = store.session else { return }
-        Task { @MainActor in
-            timeLeft = try? await client.remainingTime(for: session)
-        }
-    }
-
-    // MARK: - Elapsed timer
-
-    private func startElapsedTimer() {
-        stopElapsedTimer()
-        let timer = Timer(timeInterval: 1, repeats: true) { [weak self] _ in
-            self?.updateButton()
-        }
-        // .common so the title keeps ticking while the menu is open.
-        RunLoop.main.add(timer, forMode: .common)
-        self.timer = timer
-    }
-
-    private func stopElapsedTimer() {
-        timer?.invalidate()
-        timer = nil
-    }
-
-    private func formattedElapsed() -> String {
-        guard let session = store.session else { return "0:00:00" }
-        let total = Int(session.elapsed)
+    private var formattedElapsed: String? {
+        guard let status, let elapsed = status.elapsedSeconds else { return nil }
+        let total = elapsed + (status.status == .active ? max(0, Int(Date().timeIntervalSince(sampledAt))) : 0)
         return String(format: "%d:%02d:%02d", total / 3600, (total % 3600) / 60, total % 60)
     }
 
     private func updateButton() {
-        statusItem.button?.title = state == .connected ? " " + formattedElapsed() : ""
+        let button = statusItem.button
+        button?.title = store.showElapsed && !unavailable && status?.status == .active ? " " + (formattedElapsed ?? "") : ""
+        button?.toolTip = statusLine
+        button?.setAccessibilityLabel("NautaConnect")
+        button?.setAccessibilityValue(statusLine)
     }
-
-    // MARK: - Errors
 
     private func showError(_ message: String) {
         let alert = NSAlert()

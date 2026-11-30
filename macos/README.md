@@ -21,11 +21,11 @@ If you use the internet in Cuba, you know the ritual: open the ETECSA captive po
 **NautaConnect fixes that.** It lives quietly in your menu bar and gives you the whole Nauta session lifecycle in one click:
 
 - 🔌 **One-click connect & disconnect** — no browser, no tabs, no portal roulette.
-- ⏱ **Live session timer in the menu bar** — always know how long you've been online.
+- ⏱ **Optional session timer in the menu bar** — choose an icon-only view in Settings.
 - ⌛ **Remaining time at a glance** — queries your account's leftover hours directly from the portal.
 - 🔐 **Your password stays in the macOS Keychain** — never in plain text, never logged, never sent anywhere but ETECSA.
 - 🌐 **Español e inglés** — the app speaks both, switch anytime in Settings.
-- 🪶 **Truly native, truly tiny** — pure Swift + AppKit. No Electron, no runtime, no 200 MB download. Your 2012 MacBook will not even notice it's running.
+- 🪶 **Native menu bar app** — AppKit interface with the Go CLI bundled inside.
 
 > Works with **Nauta Hogar** and **Nauta WiFi** accounts on any ETECSA network that authenticates through [secure.etecsa.net](https://secure.etecsa.net:8443/).
 
@@ -35,7 +35,16 @@ If you use the internet in Cuba, you know the ritual: open the ETECSA captive po
 2. Drop it into `/Applications`.
 3. Click the ⤳ icon in your menu bar, open **Settings…**, enter your `usuario@nauta.com.cu` credentials, done.
 
-Building from source, the portal protocol, architecture and everything technical lives in **[SPECS.md](SPECS.md)**.
+Settings can also remove the stored password, change the language, and enable launch at login on macOS 13 or later. The app and the Go CLI share one session, so you can connect from the menu and disconnect from a terminal.
+
+To build locally, install Swift and Go, then run from the repository root:
+
+```sh
+./macos/scripts/build-app.sh
+open macos/dist/NautaConnect.app
+```
+
+See [SPECS.md](SPECS.md) for architecture and testing.
 
 ## Roadmap
 

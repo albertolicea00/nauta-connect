@@ -13,7 +13,7 @@ NautaConnect is an unofficial client. Report vulnerabilities in the Nauta portal
 ### macOS
 
 - Your Nauta password is stored exclusively in the **macOS Keychain** (service `com.nautaconnect.macos`). It never touches UserDefaults, log files, or disk in plain text.
-- The username, session tokens (`CSRFHW`, `ATTRIBUTE_UUID`), and login timestamp are stored in UserDefaults. These tokens are only valid for a single portal session.
+- UserDefaults stores the username and UI preferences. The bundled CLI stores the current session tokens and login timestamp in its shared local session file. The app sends the password to the CLI through standard input.
 - All portal traffic goes over HTTPS to `secure.etecsa.net:8443` using the system TLS stack. Certificate validation is **never** disabled.
 - The app talks only to the ETECSA portal. No telemetry, no analytics, no third-party servers.
 
