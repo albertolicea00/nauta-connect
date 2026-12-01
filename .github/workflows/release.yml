@@ -114,9 +114,8 @@ jobs:
           pattern: release-*
           merge-multiple: true
           path: release
-      - name: Add installer and checksums
+      - name: Generate checksums
         run: |
-          cp install.sh "release/nautaconnect-$RELEASE_TAG-install.sh"
           (cd release && sha256sum -- *) > "nautaconnect-$RELEASE_TAG-SHA256SUMS"
           mv "nautaconnect-$RELEASE_TAG-SHA256SUMS" release/
       - name: Upload to the draft
