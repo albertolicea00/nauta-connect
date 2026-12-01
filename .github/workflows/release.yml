@@ -1,0 +1,131 @@
+name: Draft release
+
+on:
+  push:
+    tags: ['v[0-9]*']
+
+permissions:
+  contents: read
+
+concurrency:
+  group: release-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  verify-version:
+    runs-on: ubuntu-latest
+    env:
+      RELEASE_TAG: ${{ github.ref_name }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-go@v5
+        with:
+          go-version-file: cli/go.mod
+          cache-dependency-path: cli/go.sum
+      - name: Test CLI and verify version
+        run: |
+          (cd cli && go test ./... && test "v$(go run . --version)" = "$RELEASE_TAG")
+      - name: Verify component versions
+        run: |
+          python3 - <<'PY'
+          import json
+          import os
+          import re
+          from pathlib import Path
+
+          tag = os.environ["RELEASE_TAG"]
+          if not re.fullmatch(r"v\d+\.\d+\.\d+", tag):
+              raise SystemExit("Expected a release tag such as v0.1.0")
+          version = tag[1:]
+          for name in ("manifest.json", "manifest.firefox.json"):
+              manifest = Path("extension") / name
+              if json.loads(manifest.read_text())["version"] != version:
+                  raise SystemExit(f"{manifest} does not match {tag}")
+          for file, expected in (
+              ("macos/scripts/build-app.sh", f'VERSION="{version}"'),
+              ("windows/CMakeLists.txt", f'project(NautaConnect VERSION {version} '),
+              ("windows/res/app.rc", f'VALUE "ProductVersion", "{version}"'),
+          ):
+              if expected not in Path(file).read_text():
+                  raise SystemExit(f"{file} does not match {tag}")
+          PY
+
+  cli:
+    needs: verify-version
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [darwin, linux, windows]
+        arch: [amd64, arm64]
+    env:
+      GOOS: ${{ matrix.os }}
+      GOARCH: ${{ matrix.arch }}
+      CGO_ENABLED: '0'
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-go@v5
+        with:
+          go-version-file: cli/go.mod
+          cache-dependency-path: cli/go.sum
+      - name: Package standalone CLI
+        run: |
+          mkdir -p build release
+          cp LICENSE build/LICENSE
+          if [ "$GOOS" = windows ]; then
+            (cd cli && go build -trimpath -o ../build/nauta.exe .)
+            (cd build && zip "../release/nauta-$GOOS-$GOARCH.zip" nauta.exe LICENSE)
+          else
+            (cd cli && go build -trimpath -o ../build/nauta .)
+            tar -czf "release/nauta-$GOOS-$GOARCH.tar.gz" -C build nauta LICENSE
+          fi
+      - uses: actions/upload-artifact@v4
+        with:
+          name: release-cli-${{ matrix.os }}-${{ matrix.arch }}
+          path: release/*
+          if-no-files-found: error
+
+  macos:
+    needs: verify-version
+    uses: ./.github/workflows/macos.yml
+
+  windows:
+    needs: verify-version
+    uses: ./.github/workflows/windows.yml
+
+  extension:
+    needs: verify-version
+    uses: ./.github/workflows/extension.yml
+
+  draft:
+    needs: [cli, macos, windows, extension]
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
+      RELEASE_TAG: ${{ github.ref_name }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: release-*
+          merge-multiple: true
+          path: release
+      - name: Add installer and checksums
+        run: |
+          cp install.sh release/
+          (cd release && sha256sum -- *) > SHA256SUMS
+          mv SHA256SUMS release/
+      - name: Upload to the draft
+        run: |
+          if is_draft=$(gh release view "$RELEASE_TAG" --json isDraft --jq .isDraft); then
+            if [ "$is_draft" != true ]; then
+              echo "Release $RELEASE_TAG is already published." >&2
+              exit 1
+            fi
+          else
+            gh release create "$RELEASE_TAG" --draft --verify-tag --title "$RELEASE_TAG" --generate-notes
+          fi
+          gh release upload "$RELEASE_TAG" release/* --clobber

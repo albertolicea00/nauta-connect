@@ -3,6 +3,11 @@
 Connect to and manage an ETECSA Nauta session from the terminal on macOS,
 Linux, or Windows. The CLI builds to a standalone executable.
 
+## Install a published release
+
+On macOS and Linux use the [standalone installer](../README.md#install-just-the-cli).
+On Windows download the standalone ZIP for your architecture from Releases.
+
 ## Build
 
 From the repository root, with Go 1.25 or later:

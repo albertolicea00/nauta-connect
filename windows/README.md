@@ -32,7 +32,7 @@ If you use the internet in Cuba, you know the ritual: open the ETECSA captive po
 
 ## Install
 
-1. Download the `nautaconnect-exe` artifact from a tagged Windows CI run. Extract `nautaconnect.exe.zip` and keep `nautaconnect.exe` and `nauta.exe` together. The tray app uses the bundled CLI and shares its session with terminal commands. For a local build, see [SPECS.md](SPECS.md).
+1. Download `nautaconnect.exe.zip` from the GitHub release. Extract `nautaconnect.exe.zip` and keep `nautaconnect.exe` and `nauta.exe` together. The tray app uses the bundled CLI and shares its session with terminal commands. For a local build, see [SPECS.md](SPECS.md).
 2. Put it anywhere (it's portable) and run it.
 3. Right-click the ⤳ tray icon → **Settings…**, enter your `usuario@nauta.com.cu` credentials, done.
 
