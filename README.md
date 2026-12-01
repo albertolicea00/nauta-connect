@@ -13,17 +13,11 @@ Each client keeps its own technical documentation, tests, and packaging scripts 
 
 ## Install or update just the CLI
 
-From this repository on macOS or Linux, run the root installer:
+Download and run the root installer on macOS or Linux:
 
 ```sh
-sh ./install.sh
-```
-
-To get the script without cloning the repository:
-
-```sh
-curl -fsSL https://raw.githubusercontent.com/albertolicea00/nauta-connect/main/install.sh -o install.sh
-sh install.sh
+curl -fsSLo install.sh https://raw.githubusercontent.com/albertolicea00/nauta-connect/main/install.sh &&
+  sh install.sh
 ```
 
 Run the same script again to update to the latest published release. It checks
