@@ -28,11 +28,11 @@ is stored locally. Chrome and Firefox share the same JavaScript.
 ## Install
 
 **Chrome / Chromium / Edge / Brave**
-1. Download the latest `nautaconnect-chrome.zip` from [Releases](../../releases) and unzip it (or clone this repo).
+1. Download the latest `nautaconnect-v0.1.0-chrome.zip` from [Releases](../../releases) and unzip it (or clone this repo).
 2. Open `chrome://extensions`, enable **Developer mode**, click **Load unpacked**, pick the folder.
 
 **Firefox**
-1. Download `nautaconnect-firefox.zip` from [Releases](../../releases).
+1. Download `nautaconnect-v0.1.0-firefox.zip` from [Releases](../../releases).
 2. Open `about:debugging#/runtime/this-firefox` → **Load Temporary Add-on** → pick the zip.
 
 Then click the NautaConnect icon and choose **Open Nauta portal**. Sign in on the official page. Store listings are on the roadmap.

@@ -11,24 +11,31 @@ This repository is a monorepo containing the independently packaged clients:
 
 Each client keeps its own technical documentation, tests, and packaging scripts where available. GitHub Actions workflows live in the root `.github/workflows/` directory. The root repository preserves the histories of the former standalone repositories through Git subtree imports.
 
-## Install just the CLI
+## Install or update just the CLI
 
-On macOS or Linux, download and run the installer once a release is published:
+From this repository on macOS or Linux, run the root installer:
 
 ```sh
-curl -fLO https://github.com/albertolicea00/nauta-connect/releases/latest/download/install.sh
+sh ./install.sh
+```
+
+To get the script without cloning the repository:
+
+```sh
+curl -fsSL https://raw.githubusercontent.com/albertolicea00/nauta-connect/main/install.sh -o install.sh
 sh install.sh
 ```
 
-It checks the downloaded archive and installs `nauta` in `~/.local/bin`.
-Use `sh install.sh --version v0.1.0` to select a version or `--dir` to choose
-another directory. On Windows, extract the standalone `nauta-windows-*.zip`
-from Releases.
+Run the same script again to update to the latest published release. It checks
+the downloaded archive and installs `nauta` in `~/.local/bin`. Use
+`sh install.sh --version v0.1.0` to select a published version or `--dir` to
+choose another directory. On Windows, extract the standalone
+`nautaconnect-v*-windows-<arch>.zip` from Releases.
 
 ## Releases
 
 Pushing a version tag such as `v0.1.0` runs the release workflow. It checks that
-the component versions match the tag, builds the platform packages, and
+the component versions match the tag, builds the platform packages with the tag in each filename, and
 attaches them to a draft on GitHub. Review and publish the draft from Releases
 when it is ready. Public downloads and the installer work after publication.
 

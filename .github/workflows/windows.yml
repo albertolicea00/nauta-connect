@@ -27,12 +27,12 @@ jobs:
           $env:LOCALAPPDATA = Join-Path $env:RUNNER_TEMP ([guid]::NewGuid().ToString())
           .\build\Release\test_cli.exe
       - name: Package executable
-        run: Compress-Archive -Path build/Release/nautaconnect.exe, build/Release/nauta.exe, ../LICENSE -DestinationPath build/Release/nautaconnect.exe.zip
+        run: Compress-Archive -Path build/Release/nautaconnect.exe, build/Release/nauta.exe, ../LICENSE -DestinationPath "build/Release/nautaconnect-${env:GITHUB_REF_NAME}-windows-amd64.exe.zip"
       - name: Upload artifact
         uses: actions/upload-artifact@v4
         with:
           name: release-windows
-          path: windows/build/Release/nautaconnect.exe.zip
+          path: windows/build/Release/nautaconnect-${{ github.ref_name }}-windows-amd64.exe.zip
           if-no-files-found: error
 
   test-parser-portable:

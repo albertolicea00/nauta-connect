@@ -18,7 +18,7 @@ src/
   options/               Language preference
 _locales/en|es/           UI strings (messages.json)
 icons/                   PNGs generated from ../icon.svg
-scripts/package.sh       Builds dist/nautaconnect-{chrome,firefox}.zip
+scripts/package.sh       Builds dist/nautaconnect-v<version>-{chrome,firefox}.zip
 test/                    Node tests and anonymized portal HTML fixtures
 ```
 
@@ -50,8 +50,8 @@ longer read by the extension. See [SECURITY.md](../SECURITY.md).
 
 ```sh
 ./scripts/package.sh
-# → dist/nautaconnect-chrome.zip   (manifest.json)
-# → dist/nautaconnect-firefox.zip  (manifest.firefox.json renamed to manifest.json)
+# → dist/nautaconnect-v0.1.0-chrome.zip   (manifest.json)
+# → dist/nautaconnect-v0.1.0-firefox.zip  (manifest.firefox.json renamed to manifest.json)
 ```
 
 Load unpacked for development: `chrome://extensions` → Load unpacked (repo root). Firefox: `about:debugging` → Load Temporary Add-on. For Firefox development from the repo root, temporarily rename `manifest.firefox.json` → `manifest.json`.

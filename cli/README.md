@@ -3,9 +3,9 @@
 Connect to and manage an ETECSA Nauta session from the terminal on macOS,
 Linux, or Windows. The CLI builds to a standalone executable.
 
-## Install a published release
+## Install or update from a published release
 
-On macOS and Linux use the [standalone installer](../README.md#install-just-the-cli).
+On macOS and Linux use the [standalone installer](../README.md#install-or-update-just-the-cli).
 On Windows download the standalone ZIP for your architecture from Releases.
 
 ## Build

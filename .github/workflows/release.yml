@@ -62,6 +62,7 @@ jobs:
       GOOS: ${{ matrix.os }}
       GOARCH: ${{ matrix.arch }}
       CGO_ENABLED: '0'
+      RELEASE_TAG: ${{ github.ref_name }}
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-go@v5
@@ -74,10 +75,10 @@ jobs:
           cp LICENSE build/LICENSE
           if [ "$GOOS" = windows ]; then
             (cd cli && go build -trimpath -o ../build/nauta.exe .)
-            (cd build && zip "../release/nauta-$GOOS-$GOARCH.zip" nauta.exe LICENSE)
+            (cd build && zip "../release/nautaconnect-$RELEASE_TAG-$GOOS-$GOARCH.zip" nauta.exe LICENSE)
           else
             (cd cli && go build -trimpath -o ../build/nauta .)
-            tar -czf "release/nauta-$GOOS-$GOARCH.tar.gz" -C build nauta LICENSE
+            tar -czf "release/nautaconnect-$RELEASE_TAG-$GOOS-$GOARCH.tar.gz" -C build nauta LICENSE
           fi
       - uses: actions/upload-artifact@v4
         with:
@@ -115,9 +116,9 @@ jobs:
           path: release
       - name: Add installer and checksums
         run: |
-          cp install.sh release/
-          (cd release && sha256sum -- *) > SHA256SUMS
-          mv SHA256SUMS release/
+          cp install.sh "release/nautaconnect-$RELEASE_TAG-install.sh"
+          (cd release && sha256sum -- *) > "nautaconnect-$RELEASE_TAG-SHA256SUMS"
+          mv "nautaconnect-$RELEASE_TAG-SHA256SUMS" release/
       - name: Upload to the draft
         run: |
           if is_draft=$(gh release view "$RELEASE_TAG" --json isDraft --jq .isDraft); then

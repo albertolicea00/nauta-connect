@@ -1,5 +1,5 @@
 #!/bin/sh
-# Install the standalone NautaConnect CLI from GitHub Releases.
+# Install or update the standalone NautaConnect CLI from GitHub Releases.
 set -eu
 
 repository=https://github.com/albertolicea00/nauta-connect
@@ -8,7 +8,7 @@ version=
 
 usage() {
     printf '%s\n' 'Usage: install.sh [--version VERSION] [--dir DIRECTORY]' \
-        'Install nauta and its nautaconnect alias from a published release.'
+        'Install or update nauta and its nautaconnect alias from a published release.'
 }
 
 fail() {
@@ -50,16 +50,27 @@ case "$(uname -m)" in
 esac
 
 if [ -z "$version" ]; then
-    base="$repository/releases/latest/download"
+    latest=$(curl -fsSL --retry 3 --proto '=https' --proto-redir '=https' \
+        --head --output /dev/null --write-out '%{url_effective}' "$repository/releases/latest") ||
+        fail 'Could not find a published NautaConnect release.'
+    case "$latest" in
+        "$repository"/releases/tag/v[0-9]*) version="${latest##*/}" ;;
+        *) fail 'Could not find a published NautaConnect release.' ;;
+    esac
 else
     case "$version" in
-        *[!a-zA-Z0-9.-]*) fail 'Invalid version.' ;;
         v*) ;;
         *) version="v$version" ;;
     esac
-    base="$repository/releases/download/$version"
 fi
-asset="nauta-$os-$arch.tar.gz"
+case "$version" in
+    *[!a-zA-Z0-9.-]*) fail 'Invalid version.' ;;
+    v[0-9]*) ;;
+    *) fail 'Invalid version.' ;;
+esac
+base="$repository/releases/download/$version"
+asset="nautaconnect-$version-$os-$arch.tar.gz"
+checksums="nautaconnect-$version-SHA256SUMS"
 
 temporary=$(mktemp -d)
 staged=
@@ -75,10 +86,10 @@ download() {
     curl -fsSL --retry 3 --proto '=https' --proto-redir '=https' "$base/$1" -o "$temporary/$1"
 }
 
-download SHA256SUMS || fail 'Could not download checksums. The release must be published to use this installer.'
+download "$checksums" || fail 'Could not download checksums. The release must be published to use this installer.'
 download "$asset" || fail "Could not download $asset."
 
-expected=$(awk -v name="$asset" '$2 == name { print $1 }' "$temporary/SHA256SUMS")
+expected=$(awk -v name="$asset" '$2 == name { print $1 }' "$temporary/$checksums")
 case "$expected" in
     ''|*[!A-Fa-f0-9]*) fail "Invalid or missing checksum for $asset." ;;
 esac
@@ -103,7 +114,7 @@ staged=
 if [ ! -e "$directory/nautaconnect" ] && [ ! -L "$directory/nautaconnect" ]; then
     ln -s nauta "$directory/nautaconnect"
 fi
-printf 'Installed nauta in %s\n' "$directory"
+printf 'Installed nauta %s in %s\n' "$version" "$directory"
 case ":${PATH:-}:" in
     *":$directory:"*) ;;
     *) printf 'Add %s to PATH to run nauta by name.\n' "$directory" ;;

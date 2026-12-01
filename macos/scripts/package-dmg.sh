@@ -17,6 +17,7 @@ staging=$(mktemp -d)
 trap 'rm -rf "$staging"' EXIT
 ditto dist/NautaConnect.app "$staging/NautaConnect.app"
 ln -s /Applications "$staging/Applications"
-dmg="dist/NautaConnect-macos-$arch.dmg"
+version=$(/usr/libexec/PlistBuddy -c 'Print :CFBundleShortVersionString' dist/NautaConnect.app/Contents/Info.plist)
+dmg="dist/nautaconnect-v$version-macos-$arch.dmg"
 hdiutil create -ov -format UDZO -volname NautaConnect -srcfolder "$staging" "$dmg"
 hdiutil verify "$dmg"
