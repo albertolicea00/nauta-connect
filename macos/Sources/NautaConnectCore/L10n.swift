@@ -58,7 +58,6 @@ public enum L10n {
         case shellAliasFailed
         case cancel
         case accountTab
-        case appearanceTab
         case generalTab
         case menuBarIcon
         case iconGlobe

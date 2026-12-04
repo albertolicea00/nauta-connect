@@ -29,6 +29,16 @@ public enum KeychainHelper {
         return String(decoding: data, as: UTF8.self)
     }
 
+    /// Checks for a stored password without reading its data, so macOS does
+    /// not ask for Keychain access.
+    public static func hasPassword(account: String) -> Bool {
+        var query = baseQuery(account: account)
+        query[kSecReturnAttributes as String] = true
+        query[kSecMatchLimit as String] = kSecMatchLimitOne
+        var result: AnyObject?
+        return SecItemCopyMatching(query as CFDictionary, &result) == errSecSuccess
+    }
+
     @discardableResult
     public static func deletePassword(account: String) -> Bool {
         let status = SecItemDelete(baseQuery(account: account) as CFDictionary)

@@ -68,23 +68,21 @@ final class SettingsWindowController: NSWindowController, NSWindowDelegate, NSTa
             iconPopup.lastItem?.image = icon.image()
         }
 
-        addTab(.accountTab, rows: [
-            [usernameLabel, usernameField],
-            [passwordLabel, passwordField],
-            [NSGridCell.emptyContentView, forgetCheckbox],
-        ])
-        addTab(.appearanceTab, rows: [
-            [label(L10n.t(.menuBarIcon)), iconPopup],
-            [NSGridCell.emptyContentView, showElapsedCheckbox],
-        ])
         var general: [[NSView]] = [
             [languageLabel, languagePopup],
             [label(L10n.t(.retryCount)), retryField],
+            [label(L10n.t(.menuBarIcon)), iconPopup],
+            [NSGridCell.emptyContentView, showElapsedCheckbox],
         ]
         if #available(macOS 13.0, *) {
             general.append([NSGridCell.emptyContentView, launchAtLoginCheckbox])
         }
         addTab(.generalTab, rows: general)
+        addTab(.accountTab, rows: [
+            [usernameLabel, usernameField],
+            [passwordLabel, passwordField],
+            [NSGridCell.emptyContentView, forgetCheckbox],
+        ])
         addTerminalTab()
         addAboutTab()
         tabs.delegate = self
@@ -249,7 +247,7 @@ final class SettingsWindowController: NSWindowController, NSWindowDelegate, NSTa
         usernameField.stringValue = store.username
         retryField.stringValue = String(store.connectionRetries)
         passwordField.stringValue = ""
-        let hasPassword = !store.username.isEmpty && KeychainHelper.loadPassword(account: store.username) != nil
+        let hasPassword = !store.username.isEmpty && KeychainHelper.hasPassword(account: store.username)
         passwordField.placeholderString = hasPassword ? L10n.t(.passwordStored) : nil
         forgetCheckbox.isEnabled = hasPassword
         forgetCheckbox.state = .off

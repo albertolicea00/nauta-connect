@@ -28,7 +28,7 @@ scripts/                build-app.sh (bundles .app), make-icons.sh (SVG → .icn
 assets/                 AppIcon.icns generated from ../icon.svg
 ```
 
-The app is an `LSUIElement` (no Dock icon). The `NSStatusItem` provides the menu and the optional elapsed-time title. The UI polls the bundled `Contents/Helpers/nauta` for shared session status every 15 seconds and runs login and logout asynchronously. Login passes the password through standard input. Settings opens in a separate AppKit window.
+The app is an `LSUIElement` (no Dock icon). The `NSStatusItem` provides the menu and the optional elapsed-time title. The UI polls the bundled `Contents/Helpers/nauta` for shared session status every 15 seconds and runs login and logout asynchronously. Login passes the password through standard input. Settings opens in a separate AppKit window with General, Account, Terminal, and About tabs; it checks for a stored password without reading it, so opening Settings does not prompt for Keychain access. After wake or a display change, the app redraws the status button and refreshes the status.
 
 ## 3. ETECSA portal protocol
 
