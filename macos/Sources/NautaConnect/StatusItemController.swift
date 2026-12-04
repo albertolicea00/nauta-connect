@@ -34,6 +34,21 @@ final class StatusItemController: NSObject, NSMenuDelegate {
         self.timer = timer
         updateButton()
         refreshIfNeeded()
+
+        // The status button can come back blank after sleep or a display change.
+        let workspace = NSWorkspace.shared.notificationCenter
+        workspace.addObserver(self, selector: #selector(restoreButton), name: NSWorkspace.didWakeNotification, object: nil)
+        workspace.addObserver(self, selector: #selector(restoreButton), name: NSWorkspace.screensDidWakeNotification, object: nil)
+        NotificationCenter.default.addObserver(self, selector: #selector(restoreButton),
+                                               name: NSApplication.didChangeScreenParametersNotification, object: nil)
+    }
+
+    @objc private func restoreButton() {
+        statusItem.isVisible = true
+        updateIcon()
+        updateButton()
+        lastRefresh = .distantPast
+        refreshIfNeeded()
     }
 
     func menuNeedsUpdate(_ menu: NSMenu) {
